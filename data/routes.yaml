@@ -1,0 +1,567 @@
+# 教學用路線快照。距離與海拔是整理後的參考值，出發前要再核對國家公園與最新圖資。
+version: routes-v1
+retrieved_at: "2026-10-31T12:00:00+08:00"
+source_name: 原型路線快照（官方步道說明與公開步程整理）
+source_url: https://hike.taiwan.gov.tw/
+routes:
+  - id: yushan_main
+    name: 玉山主峰線
+    park: 玉山國家公園
+    region: yushan
+    grade: 4
+    grade_label: 4 級，傳統排雲線
+    max_alt_m: 3952
+    permit_required: true
+    hut_required: true
+    hut_name: 排雲山莊
+    trailhead: 塔塔加鞍部
+    summit: 玉山主峰
+    prior_sleep_alt_m: 2200
+    prior_sleep_name: 阿里山附近
+    official_url: https://www.ysnp.gov.tw/
+    summary: 臺灣最高峰。新手最常低估的不是距離，而是睡眠海拔一次拉高，以及登頂日必須凌晨出發。
+    water_conflict:
+      official: 塔塔加與排雲山莊可取水（快照）
+      community: 具名社群 2026-10-28：旱季沿途細流不穩，建議在排雲補滿再行動
+      community_observed_at: "2026-10-28"
+    comms: [塔塔加遊客中心, 排雲山莊]
+    days:
+      - {day: 1, start: "07:30", deadline: "16:30", title: 入山至排雲山莊, sleep_alt_m: 3402, sleep_name: 排雲山莊}
+      - {day: 2, start: "02:30", deadline: "12:30", title: 凌晨登頂後返回排雲, sleep_alt_m: 3402, sleep_name: 排雲山莊}
+      - {day: 3, start: "07:00", deadline: "16:30", title: 下撤至塔塔加}
+    segments:
+      - id: s1
+        name: 塔塔加鞍部 → 排雲山莊
+        day: 1
+        distance_km: 8.5
+        ascent_m: 920
+        descent_m: 80
+        start_alt_m: 2610
+        end_alt_m: 3402
+        surface: trail
+        exposure: 0.28
+        navigation: 0.22
+        water: 排雲山莊
+        retreat: 塔塔加鞍部
+        lat: 23.465
+        lon: 120.947
+        optional: false
+      - id: s2
+        name: 排雲山莊 → 玉山主峰
+        day: 2
+        distance_km: 2.4
+        ascent_m: 560
+        descent_m: 20
+        start_alt_m: 3402
+        end_alt_m: 3952
+        surface: rock
+        exposure: 0.74
+        navigation: 0.34
+        water: 無，需自排雲攜行
+        retreat: 排雲山莊
+        lat: 23.470
+        lon: 120.957
+        optional: true
+        role: summit
+      - id: s3
+        name: 玉山主峰 → 排雲山莊
+        day: 2
+        distance_km: 2.4
+        ascent_m: 20
+        descent_m: 560
+        start_alt_m: 3952
+        end_alt_m: 3402
+        surface: rock
+        exposure: 0.74
+        navigation: 0.34
+        water: 排雲山莊
+        retreat: 排雲山莊
+        lat: 23.465
+        lon: 120.947
+        optional: true
+        role: summit-return
+      - id: s4
+        name: 排雲山莊 → 塔塔加鞍部
+        day: 3
+        distance_km: 8.5
+        ascent_m: 80
+        descent_m: 920
+        start_alt_m: 3402
+        end_alt_m: 2610
+        surface: trail
+        exposure: 0.28
+        navigation: 0.22
+        water: 塔塔加
+        retreat: 塔塔加鞍部
+        lat: 23.473
+        lon: 120.883
+        optional: false
+
+  - id: xueshan
+    name: 雪山主峰線
+    park: 雪霸國家公園
+    region: xueshan
+    grade: 4
+    grade_label: 4 級，三六九山莊線
+    max_alt_m: 3886
+    permit_required: true
+    hut_required: true
+    hut_name: 三六九山莊
+    trailhead: 雪山登山口
+    summit: 雪山主峰
+    prior_sleep_alt_m: 1800
+    prior_sleep_name: 武陵農場附近
+    official_url: https://www.spnp.gov.tw/
+    summary: 碎石坡與單日睡眠高度增益都大。新手若沒有熟路的人同行，登頂應視為可以放棄的選項。
+    water_conflict:
+      official: 三六九山莊有取水點（快照）
+      community: 具名社群：寒季水管可能結冰，需改帶足夠用水
+      community_observed_at: "2026-01-12"
+    comms: [雪山登山口, 三六九山莊]
+    days:
+      - {day: 1, start: "07:00", deadline: "16:30", title: 登山口至三六九山莊, sleep_alt_m: 3100, sleep_name: 三六九山莊}
+      - {day: 2, start: "03:00", deadline: "13:00", title: 登頂後返回山莊, sleep_alt_m: 3100, sleep_name: 三六九山莊}
+      - {day: 3, start: "07:00", deadline: "16:30", title: 下撤至登山口}
+    segments:
+      - id: s1
+        name: 雪山登山口 → 三六九山莊
+        day: 1
+        distance_km: 7.6
+        ascent_m: 1050
+        descent_m: 80
+        start_alt_m: 2140
+        end_alt_m: 3100
+        surface: steps
+        exposure: 0.32
+        navigation: 0.24
+        water: 三六九山莊
+        retreat: 雪山登山口
+        lat: 24.388
+        lon: 121.262
+        optional: false
+      - id: s2
+        name: 三六九山莊 → 雪山主峰
+        day: 2
+        distance_km: 4.6
+        ascent_m: 820
+        descent_m: 40
+        start_alt_m: 3100
+        end_alt_m: 3886
+        surface: scree
+        exposure: 0.70
+        navigation: 0.40
+        water: 無
+        retreat: 三六九山莊
+        lat: 24.383
+        lon: 121.231
+        optional: true
+        role: summit
+      - id: s3
+        name: 雪山主峰 → 三六九山莊
+        day: 2
+        distance_km: 4.6
+        ascent_m: 40
+        descent_m: 820
+        start_alt_m: 3886
+        end_alt_m: 3100
+        surface: scree
+        exposure: 0.70
+        navigation: 0.40
+        water: 三六九山莊
+        retreat: 三六九山莊
+        lat: 24.388
+        lon: 121.262
+        optional: true
+        role: summit-return
+      - id: s4
+        name: 三六九山莊 → 雪山登山口
+        day: 3
+        distance_km: 7.6
+        ascent_m: 80
+        descent_m: 1050
+        start_alt_m: 3100
+        end_alt_m: 2140
+        surface: steps
+        exposure: 0.32
+        navigation: 0.24
+        water: 登山口
+        retreat: 雪山登山口
+        lat: 24.385
+        lon: 121.308
+        optional: false
+
+  - id: jiaming
+    name: 嘉明湖線
+    park: 玉山國家公園
+    region: jiaming
+    grade: 3
+    grade_label: 3–4 級，向陽線
+    max_alt_m: 3310
+    permit_required: true
+    hut_required: true
+    hut_name: 嘉明湖山屋
+    trailhead: 向陽登山口
+    summit: 嘉明湖
+    prior_sleep_alt_m: 1200
+    prior_sleep_name: 台東海端附近
+    official_url: https://www.ysnp.gov.tw/
+    summary: 湖本身不是技術攀登，行程長、日曬與飲水才是主要壓力。最後一天下降距離長，要用 P90 看會不會摸黑。
+    water_conflict:
+      official: 向陽山屋與嘉明湖山屋可取水（快照）
+      community: 具名社群：部分季節山屋供水限時，抵達後先補水再活動
+      community_observed_at: "2026-09-02"
+    comms: [向陽登山口, 向陽山屋, 嘉明湖山屋]
+    days:
+      - {day: 1, start: "07:00", deadline: "16:30", title: 向陽登山口至向陽山屋, sleep_alt_m: 2820, sleep_name: 向陽山屋}
+      - {day: 2, start: "07:00", deadline: "16:00", title: 向陽山屋至嘉明湖, sleep_alt_m: 3310, sleep_name: 嘉明湖山屋}
+      - {day: 3, start: "06:30", deadline: "16:30", title: 下撤至向陽登山口}
+    segments:
+      - id: s1
+        name: 向陽登山口 → 向陽山屋
+        day: 1
+        distance_km: 7.2
+        ascent_m: 980
+        descent_m: 40
+        start_alt_m: 1860
+        end_alt_m: 2820
+        surface: trail
+        exposure: 0.30
+        navigation: 0.28
+        water: 向陽山屋
+        retreat: 向陽登山口
+        lat: 23.175
+        lon: 120.995
+        optional: false
+      - id: s2
+        name: 向陽山屋 → 嘉明湖山屋
+        day: 2
+        distance_km: 5.4
+        ascent_m: 620
+        descent_m: 130
+        start_alt_m: 2820
+        end_alt_m: 3310
+        surface: trail
+        exposure: 0.48
+        navigation: 0.30
+        water: 嘉明湖山屋
+        retreat: 向陽山屋
+        lat: 23.295
+        lon: 121.032
+        optional: false
+      - id: s3
+        name: 嘉明湖山屋 → 向陽登山口
+        day: 3
+        distance_km: 12.6
+        ascent_m: 170
+        descent_m: 1600
+        start_alt_m: 3310
+        end_alt_m: 1860
+        surface: trail
+        exposure: 0.36
+        navigation: 0.30
+        water: 向陽登山口
+        retreat: 向陽山屋
+        lat: 23.155
+        lon: 120.978
+        optional: false
+
+  - id: qilai
+    name: 奇萊南華線
+    park: 太魯閣國家公園
+    region: qilai
+    grade: 4
+    grade_label: 4 級，奇萊南華
+    max_alt_m: 3358
+    permit_required: true
+    hut_required: true
+    hut_name: 奇萊山屋
+    trailhead: 奇萊登山口
+    summit: 奇萊南峰
+    prior_sleep_alt_m: 2600
+    prior_sleep_name: 松雪樓附近
+    official_url: https://www.taroko.gov.tw/
+    summary: 稜線暴露、風勢常比距離更早成為限制。封閉公告是硬約束，不能用風景分數抵銷。
+    water_conflict:
+      official: 奇萊山屋有取水點（快照）
+      community: 具名社群：風大時稜線行進時間會明顯拉長
+      community_observed_at: "2026-08-18"
+    comms: [松雪樓, 奇萊山屋]
+    days:
+      - {day: 1, start: "07:30", deadline: "16:00", title: 登山口至奇萊山屋, sleep_alt_m: 3260, sleep_name: 奇萊山屋}
+      - {day: 2, start: "05:00", deadline: "14:00", title: 南峰往返, sleep_alt_m: 3260, sleep_name: 奇萊山屋}
+      - {day: 3, start: "07:00", deadline: "16:00", title: 下撤至登山口}
+    segments:
+      - id: s1
+        name: 奇萊登山口 → 奇萊山屋
+        day: 1
+        distance_km: 6.8
+        ascent_m: 640
+        descent_m: 180
+        start_alt_m: 3060
+        end_alt_m: 3260
+        surface: trail
+        exposure: 0.46
+        navigation: 0.32
+        water: 奇萊山屋
+        retreat: 奇萊登山口
+        lat: 24.128
+        lon: 121.292
+        optional: false
+      - id: s2
+        name: 奇萊山屋 → 奇萊南峰
+        day: 2
+        distance_km: 3.4
+        ascent_m: 280
+        descent_m: 160
+        start_alt_m: 3260
+        end_alt_m: 3358
+        surface: rock
+        exposure: 0.68
+        navigation: 0.36
+        water: 無
+        retreat: 奇萊山屋
+        lat: 24.119
+        lon: 121.318
+        optional: true
+        role: summit
+      - id: s3
+        name: 奇萊南峰 → 奇萊山屋
+        day: 2
+        distance_km: 3.4
+        ascent_m: 160
+        descent_m: 280
+        start_alt_m: 3358
+        end_alt_m: 3260
+        surface: rock
+        exposure: 0.68
+        navigation: 0.36
+        water: 奇萊山屋
+        retreat: 奇萊山屋
+        lat: 24.128
+        lon: 121.292
+        optional: true
+        role: summit-return
+      - id: s4
+        name: 奇萊山屋 → 奇萊登山口
+        day: 3
+        distance_km: 6.8
+        ascent_m: 180
+        descent_m: 640
+        start_alt_m: 3260
+        end_alt_m: 3060
+        surface: trail
+        exposure: 0.46
+        navigation: 0.32
+        water: 登山口
+        retreat: 奇萊登山口
+        lat: 24.142
+        lon: 121.273
+        optional: false
+
+  - id: hehuan_east
+    name: 合歡東峰
+    park: 太魯閣國家公園
+    region: hehuan
+    grade: 2
+    grade_label: 2 級，當日往返
+    max_alt_m: 3421
+    permit_required: false
+    hut_required: false
+    hut_name: ""
+    trailhead: 松雪樓
+    summit: 合歡東峰
+    prior_sleep_alt_m: 2600
+    prior_sleep_name: 合歡山區前一晚
+    official_url: https://www.taroko.gov.tw/
+    summary: 短、陡度溫和，適合作為第一次接觸三千公尺的路線。限制通常是風，不是腳力。
+    water_conflict:
+      official: 沿途無穩定水源，需由松雪樓自備
+      community: 具名社群：假日停車與午後起風比路線本身更常打亂行程
+      community_observed_at: "2026-07-20"
+    comms: [松雪樓, 合歡山莊]
+    days:
+      - {day: 1, start: "07:00", deadline: "15:00", title: 松雪樓往返合歡東峰}
+    segments:
+      - id: s1
+        name: 松雪樓 → 合歡東峰
+        day: 1
+        distance_km: 2.0
+        ascent_m: 310
+        descent_m: 30
+        start_alt_m: 3140
+        end_alt_m: 3421
+        surface: trail
+        exposure: 0.52
+        navigation: 0.18
+        water: 無
+        retreat: 松雪樓
+        lat: 24.140
+        lon: 121.280
+        optional: false
+        role: summit
+      - id: s2
+        name: 合歡東峰 → 松雪樓
+        day: 1
+        distance_km: 2.0
+        ascent_m: 30
+        descent_m: 310
+        start_alt_m: 3421
+        end_alt_m: 3140
+        surface: trail
+        exposure: 0.52
+        navigation: 0.18
+        water: 松雪樓
+        retreat: 松雪樓
+        lat: 24.142
+        lon: 121.273
+        optional: false
+
+  - id: qixing
+    name: 七星主峰
+    park: 陽明山國家公園
+    region: qixing
+    grade: 2
+    grade_label: 2 級，小油坑線
+    max_alt_m: 1120
+    permit_required: false
+    hut_required: false
+    hut_name: ""
+    trailhead: 小油坑
+    summit: 七星主峰
+    prior_sleep_alt_m: 50
+    prior_sleep_name: 台北市區
+    official_url: https://www.ymsnp.gov.tw/
+    summary: 都市邊緣的火山步道。沒有百岳的海拔問題，濃霧時一樣會迷路，所以仍要有回頭時間。
+    water_conflict:
+      official: 步道上無取水點，於遊客中心自備
+      community: 具名社群：東北風強時噴氣口附近能見度下降很快
+      community_observed_at: "2026-11-02"
+    comms: [小油坑遊客服務站, 七星山無線電波站附近]
+    days:
+      - {day: 1, start: "08:00", deadline: "16:00", title: 小油坑往返七星主峰}
+    segments:
+      - id: s1
+        name: 小油坑 → 七星主峰
+        day: 1
+        distance_km: 1.7
+        ascent_m: 330
+        descent_m: 20
+        start_alt_m: 805
+        end_alt_m: 1120
+        surface: steps
+        exposure: 0.36
+        navigation: 0.22
+        water: 無
+        retreat: 小油坑
+        lat: 25.171
+        lon: 121.553
+        optional: false
+        role: summit
+      - id: s2
+        name: 七星主峰 → 小油坑
+        day: 1
+        distance_km: 1.7
+        ascent_m: 20
+        descent_m: 330
+        start_alt_m: 1120
+        end_alt_m: 805
+        surface: steps
+        exposure: 0.36
+        navigation: 0.22
+        water: 小油坑
+        retreat: 小油坑
+        lat: 25.164
+        lon: 121.547
+        optional: false
+
+  - id: beidawu
+    name: 北大武線
+    park: 林業及自然保育署屏東分署
+    region: beidawu
+    grade: 4
+    grade_label: 4 級，陡上陡下
+    max_alt_m: 3092
+    permit_required: true
+    hut_required: true
+    hut_name: 北大武山屋
+    trailhead: 北大武登山口
+    summit: 北大武山
+    prior_sleep_alt_m: 400
+    prior_sleep_name: 屏東山區聚落
+    official_url: https://recreation.forest.gov.tw/
+    summary: 階梯陡、下降長。很多隊伍不是倒在登頂，而是倒在第二天下山摸黑。
+    water_conflict:
+      official: 北大武山屋可取水（快照）
+      community: 具名社群：假日山屋床位與用水都緊，沒床位不要硬擠
+      community_observed_at: "2026-10-05"
+    comms: [登山口, 北大武山屋]
+    days:
+      - {day: 1, start: "06:30", deadline: "16:30", title: 登山口至山屋, sleep_alt_m: 2380, sleep_name: 北大武山屋}
+      - {day: 2, start: "04:30", deadline: "17:00", title: 登頂後一路下撤}
+    segments:
+      - id: s1
+        name: 登山口 → 北大武山屋
+        day: 1
+        distance_km: 5.8
+        ascent_m: 1100
+        descent_m: 80
+        start_alt_m: 1480
+        end_alt_m: 2380
+        surface: steps
+        exposure: 0.34
+        navigation: 0.26
+        water: 北大武山屋
+        retreat: 北大武登山口
+        lat: 22.626
+        lon: 120.748
+        optional: false
+      - id: s2
+        name: 北大武山屋 → 北大武山
+        day: 2
+        distance_km: 3.2
+        ascent_m: 740
+        descent_m: 30
+        start_alt_m: 2380
+        end_alt_m: 3092
+        surface: rock
+        exposure: 0.64
+        navigation: 0.38
+        water: 無
+        retreat: 北大武山屋
+        lat: 22.627
+        lon: 120.761
+        optional: true
+        role: summit
+      - id: s3
+        name: 北大武山 → 北大武山屋
+        day: 2
+        distance_km: 3.2
+        ascent_m: 30
+        descent_m: 740
+        start_alt_m: 3092
+        end_alt_m: 2380
+        surface: rock
+        exposure: 0.64
+        navigation: 0.38
+        water: 北大武山屋
+        retreat: 北大武山屋
+        lat: 22.626
+        lon: 120.748
+        optional: true
+        role: summit-return
+      - id: s4
+        name: 北大武山屋 → 登山口
+        day: 2
+        distance_km: 5.8
+        ascent_m: 80
+        descent_m: 1100
+        start_alt_m: 2380
+        end_alt_m: 1480
+        surface: steps
+        exposure: 0.34
+        navigation: 0.26
+        water: 登山口
+        retreat: 登山口
+        lat: 22.628
+        lon: 120.739
+        optional: false

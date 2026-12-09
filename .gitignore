@@ -23,6 +23,13 @@ venv/
 .env.*
 !.env.example
 
+# ---- 原型執行產出 ----
+data/processed/
+data/kg/
+data/cwa_live.json
+results/
+_site/
+
 # ---- 作業系統 ----
 Thumbs.db
 Desktop.ini

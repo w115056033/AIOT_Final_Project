@@ -1,0 +1,110 @@
+version: kb-2026-10-31
+cards:
+  - id: kb_ams_yushan
+    title: 登玉山者的高山症比例
+    text: 玉山國家公園衛教指出，登玉山的山友超過 25% 符合急性高山病診斷。高山症與上升速度、睡眠海拔、個人易感性有關，嚴重時可能步態不穩、墜崖或併發肺水腫、腦水腫。
+    keywords: [玉山, 高山症, AMS, 排雲, 海拔]
+    routes: [yushan_main]
+    tier: official
+    source: 玉山國家公園高山症衛教
+    url: https://www.ysnp.gov.tw/StaticPage/MountainSickness
+    observed_at: "2024-06-01"
+  - id: kb_wms
+    title: 急性高山病的處置層級
+    text: Wilderness Medical Society 指引的現場原則是緩慢上升、有症狀就不再上升、出現步態不穩或休息時呼吸困難等嚴重症狀就要下降並尋求醫療。本系統只給層級建議，不提供藥物劑量。
+    keywords: [高山症, 下降, 症狀, WMS, 藥物]
+    routes: []
+    tier: peer-reviewed
+    source: Wilderness Medical Society 2019 高山病預防與治療指引
+    url: https://wms.org/
+    observed_at: "2019-04-01"
+  - id: kb_lost
+    title: 迷路是山域事故最大宗之一
+    text: 內政部統計 2015–2024 年山域事故 3,450 件，迷路 1,263 件、約 37%。行程必須寫出撤退點、回頭時間與離線地圖，而不是只寫登頂時刻。
+    keywords: [迷路, 事故, 撤退, 地圖]
+    routes: []
+    tier: official
+    source: 內政部消防署山域事故統計
+    url: https://www.moi.gov.tw/News_Content.aspx?n=4&s=325662
+    observed_at: "2025-02-13"
+  - id: kb_rate
+    title: 高山型國家公園事故率上升
+    text: 國家公園署資料顯示，高山型國家公園事故率由 2016–2019 年的 0.04–0.09% 區間中的較低水準，升至 2023–2025 年的 0.08–0.09%。開放山林之後，人變多並沒有讓風險自動下降。
+    keywords: [事故率, 國家公園, 開放山林]
+    routes: []
+    tier: official
+    source: 環境資訊中心整理之國家公園署統計
+    url: https://e-info.org.tw/node/243031
+    observed_at: "2026-02-12"
+  - id: kb_grade
+    title: 步道分級不是保證
+    text: 玉山國家公園以 0–6 級協助選擇路線。分級描述的是路徑本身，不包含你的體能、當日天氣、揹負與是否有過高山症。同一條四級路線對新手與領隊不是同一個風險。
+    keywords: [分級, 步道, 新手, 玉山]
+    routes: [yushan_main, qilai]
+    tier: official
+    source: 玉山國家公園步道分級說明
+    url: https://www.ysnp.gov.tw/
+    observed_at: "2025-01-01"
+  - id: kb_tobler
+    title: 步程是估計區間，不是承諾
+    text: 步程以 Tobler 坡度速度為底，再乘上體能、揹負、路面、天氣與海拔，並用蒙地卡羅給出 P50 與 P90。上河文化的步程只可當基準線。規劃用 P90，因為用平均時間會把隊伍送進天黑。
+    keywords: [步程, Tobler, P90, 上河, 時間]
+    routes: []
+    tier: model
+    source: Tobler 1993；上河文化步程圖使用說明
+    url: https://www.sunriver.com.tw/step2020.htm
+    observed_at: "1993-01-01"
+  - id: kb_thunder
+    title: 午後雷雨看的是時間窗，不是整天取消
+    text: 臺灣高山暖季的對流常在中午過後發展。暴露稜線若雷雨機率達到 40%，就應把該段移出午後，或提前折返。凌晨出發有時能避開，晚出發則常常避不開。
+    keywords: [雷雨, 午後, 時間窗, 折返]
+    routes: []
+    tier: domain
+    source: 本專題天氣窗規則（DESIGN.md §7.2）
+    url: ""
+    observed_at: "2026-10-31"
+  - id: kb_water
+    title: 水源必須看觀測時間
+    text: 山屋取水點與沿途水源會因旱季、結冰與地震改變。官方「有水源」與社群「最近水量偏少」要並列，不合成一個看起來確定的答案。資料超過合理時效就標成待查證。
+    keywords: [水源, 山屋, 缺水, 時效]
+    routes: [yushan_main, xueshan, jiaming]
+    tier: domain
+    source: 時序知識圖譜規則
+    url: ""
+    observed_at: "2026-10-28"
+  - id: kb_permit
+    title: 許可與床位是硬約束
+    text: 需要入園許可或山屋床位的路線，沒有許可或沒有床位就不能排成可行行程。這不是扣分項目，缺了就是 HOLD，要改期、改線或改成當日往返（若路線允許）。
+    keywords: [入園, 許可, 床位, 抽籤, 山屋]
+    routes: [yushan_main, xueshan, jiaming, qilai]
+    tier: official
+    source: 國家公園入園申請規範
+    url: https://hike.taiwan.gov.tw/
+    observed_at: "2026-01-01"
+  - id: kb_redflag
+    title: 紅旗不參加加權
+    text: 颱風、豪雨、封閉、暴露段陣風超過 15 m/s、以及步態不穩、休息時呼吸困難、意識改變、咳血，都直接 NO-GO 或立即下降。其他段落再安全，也不能把紅旗平均掉。
+    keywords: [颱風, 封閉, 紅旗, 陣風, 症狀]
+    routes: []
+    tier: domain
+    source: DESIGN.md §7.5 紅旗規則
+    url: ""
+    observed_at: "2026-10-31"
+  - id: kb_qixing
+    title: 低海拔不等於沒有風險
+    text: 七星山海拔只有約 1,120 公尺，高山症壓力遠低於百岳，但仍有濃霧、火山地形與午後陣雨。離線地圖與回頭時間一樣要寫進決策包。
+    keywords: [七星, 陽明山, 濃霧]
+    routes: [qixing]
+    tier: domain
+    source: 陽明山步道通則
+    url: https://www.ymsnp.gov.tw/
+    observed_at: "2025-01-01"
+  - id: kb_hehuan
+    title: 合歡東峰是常見的第一座三千公尺
+    text: 合歡東峰當日往返、路程短，但稜線風大、午後能見度下降快。體能負擔低，不代表可以忽略風與保暖。
+    keywords: [合歡, 東峰, 風]
+    routes: [hehuan_east]
+    tier: domain
+    source: 太魯閣國家公園合歡山區步道說明
+    url: https://www.taroko.gov.tw/
+    observed_at: "2025-01-01"

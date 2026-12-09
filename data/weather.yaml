@@ -1,0 +1,59 @@
+# 教學用天氣快照。不是中央氣象署即時預報，也不能外推到使用者的出發日。
+version: weather-snap-2026-10-31
+issued_at: "2026-10-31T05:00:00+08:00"
+source_name: 原型情境快照（對應氣象署 F-D0047-091 的欄位，尚未連線）
+source_url: https://opendata.cwa.gov.tw/dataset/forecast/F-D0047-091
+valid_hours: 3
+regions:
+  yushan:
+    label: 玉山／阿里山區
+    night: {precip: 0.12, thunder: 0.02, wind_ms: 3.5, gust_ms: 7, vis_m: 8000, temp_c: 3}
+    morning: {precip: 0.18, thunder: 0.05, wind_ms: 4.0, gust_ms: 8, vis_m: 9000, temp_c: 6}
+    afternoon: {precip: 0.42, thunder: 0.28, wind_ms: 6.0, gust_ms: 11, vis_m: 5000, temp_c: 5}
+  xueshan:
+    label: 雪山／武陵區
+    night: {precip: 0.16, thunder: 0.03, wind_ms: 4.0, gust_ms: 8, vis_m: 7000, temp_c: 1}
+    morning: {precip: 0.22, thunder: 0.06, wind_ms: 5.0, gust_ms: 9, vis_m: 8000, temp_c: 4}
+    afternoon: {precip: 0.48, thunder: 0.30, wind_ms: 7.0, gust_ms: 12, vis_m: 4000, temp_c: 3}
+  jiaming:
+    label: 向陽／嘉明湖
+    night: {precip: 0.14, thunder: 0.02, wind_ms: 3.0, gust_ms: 6, vis_m: 8000, temp_c: 7}
+    morning: {precip: 0.20, thunder: 0.05, wind_ms: 4.0, gust_ms: 7, vis_m: 8000, temp_c: 11}
+    afternoon: {precip: 0.50, thunder: 0.32, wind_ms: 6.0, gust_ms: 11, vis_m: 4500, temp_c: 9}
+  qilai:
+    label: 合歡／奇萊
+    night: {precip: 0.15, thunder: 0.03, wind_ms: 6.0, gust_ms: 11, vis_m: 7000, temp_c: 2}
+    morning: {precip: 0.20, thunder: 0.06, wind_ms: 7.0, gust_ms: 12, vis_m: 8000, temp_c: 5}
+    afternoon: {precip: 0.46, thunder: 0.30, wind_ms: 9.0, gust_ms: 14, vis_m: 4000, temp_c: 3}
+  hehuan:
+    label: 合歡山區
+    night: {precip: 0.12, thunder: 0.02, wind_ms: 6.0, gust_ms: 12, vis_m: 8000, temp_c: 3}
+    morning: {precip: 0.16, thunder: 0.04, wind_ms: 7.0, gust_ms: 12, vis_m: 9000, temp_c: 6}
+    afternoon: {precip: 0.38, thunder: 0.22, wind_ms: 10.0, gust_ms: 14, vis_m: 5000, temp_c: 4}
+  qixing:
+    label: 陽明山七星山
+    night: {precip: 0.20, thunder: 0.04, wind_ms: 3.0, gust_ms: 6, vis_m: 6000, temp_c: 14}
+    morning: {precip: 0.22, thunder: 0.05, wind_ms: 3.5, gust_ms: 7, vis_m: 7000, temp_c: 18}
+    afternoon: {precip: 0.40, thunder: 0.18, wind_ms: 5.0, gust_ms: 9, vis_m: 4000, temp_c: 17}
+  beidawu:
+    label: 北大武
+    night: {precip: 0.18, thunder: 0.04, wind_ms: 3.0, gust_ms: 6, vis_m: 8000, temp_c: 12}
+    morning: {precip: 0.24, thunder: 0.08, wind_ms: 3.5, gust_ms: 7, vis_m: 8000, temp_c: 16}
+    afternoon: {precip: 0.58, thunder: 0.36, wind_ms: 6.0, gust_ms: 12, vis_m: 3500, temp_c: 15}
+
+# 情境只覆寫列出的欄位。typhoon / heavy_rain 是全域紅旗。
+scenarios:
+  normal: {}
+  thunderstorm:
+    afternoon: {precip: 0.80, thunder: 0.64, wind_ms: 8.0, gust_ms: 13, vis_m: 2200}
+  typhoon:
+    typhoon: true
+    heavy_rain: true
+    night: {precip: 0.92, thunder: 0.55, wind_ms: 18, gust_ms: 28, vis_m: 700}
+    morning: {precip: 0.92, thunder: 0.55, wind_ms: 18, gust_ms: 28, vis_m: 700}
+    afternoon: {precip: 0.95, thunder: 0.60, wind_ms: 20, gust_ms: 32, vis_m: 500}
+  high_wind:
+    night: {wind_ms: 16, gust_ms: 22, vis_m: 5000}
+    morning: {wind_ms: 17, gust_ms: 23, vis_m: 5000}
+    afternoon: {wind_ms: 18, gust_ms: 24, vis_m: 4000}
+  closure: {}
