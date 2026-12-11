@@ -1,7 +1,7 @@
 # 教學用天氣快照。不是中央氣象署即時預報，也不能外推到使用者的出發日。
 version: weather-snap-2026-10-31
 issued_at: "2026-10-31T05:00:00+08:00"
-source_name: 原型情境快照（對應氣象署 F-D0047-091 的欄位，尚未連線）
+source_name: 事先準備的天氣假設，不是出發當天的氣象署預報
 source_url: https://opendata.cwa.gov.tw/dataset/forecast/F-D0047-091
 valid_hours: 3
 regions:

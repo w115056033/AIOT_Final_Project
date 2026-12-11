@@ -8,6 +8,7 @@ from app.eval.runner import run as run_eval
 from app.iot.sensors import read_sensors
 from app.knowledge.kg import build_graph, query_facts
 from app.knowledge.rag import search
+from app.llm import answer_knowledge
 from app.orchestrator.planner import plan
 from app.schemas import PlanRequest
 
@@ -50,7 +51,9 @@ def create_plan(body: PlanBody) -> dict:
 
 @router.get("/knowledge")
 def knowledge(q: str = "", route_id: str | None = None) -> dict:
-    return {"hits": search(q or "高山 風險 步程", route_id, limit=6)}
+    question = q or "高山 風險 步程"
+    hits = search(question, route_id, limit=6)
+    return {"hits": hits, "answer": answer_knowledge(question, hits)}
 
 
 @router.get("/kg/{route_id}")

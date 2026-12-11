@@ -84,7 +84,7 @@ def parse_query(query: str, today: date | None = None) -> dict:
             days = (5 - today.weekday()) % 7
             days = 7 if days == 0 else days
             found["start_date"] = (today + timedelta(days=days)).isoformat()
-            found["assumptions"].append("「這週末」解讀為下一個週六")
+            found["assumptions"].append("「這週末」先當成下一個星期六")
 
     if any(word in text for word in ("沒有經驗", "沒經驗", "新手", "第一次", "初學", "初階", "沒爬過")):
         found["fitness"] = "novice"

@@ -75,11 +75,11 @@ def resolve_weather(region: str, scenario: str, start_date: str | None = None) -
         "source_name": doc["source_name"],
         "source_url": doc["source_url"],
         "version": doc["version"],
-        "note": "原型情境，未呼叫即時 API",
+        "note": "這次用的是事先準備的天氣情況，不是即時預報",
         "tier": "scenario-snapshot",
         "live": False,
         "assumption": (
-            f"天氣使用「{name}」情境快照，不是出發日的中央氣象署預報。出發前 48 小時要整包重算。"
+            f"天氣用的是「{name}」這種事先準備的情況，不是出發日的中央氣象署預報。出發前兩天要再算一次。"
         ),
     }
     if scenario == "normal" and os.environ.get("TRAILGUARD_CWA"):
@@ -89,7 +89,7 @@ def resolve_weather(region: str, scenario: str, start_date: str | None = None) -
         if live and not live.get("covered"):
             snapshot_meta["assumption"] = (
                 f"出發日不在中央氣象署這一週預報內（{live['span']}），"
-                "所以這次仍用「晴穩」情境快照，不是該日的預報。"
+                "所以這次仍用事先準備的晴天情況，不是該日的預報。"
             )
     slices = {name: _overlay(base[name], overlay.get(name)) for name in SLICES}
     return _pack(region, scenario, base["label"], slices, overlay, snapshot_meta)
@@ -106,11 +106,11 @@ def window_score(sl: dict) -> float:
 def window_block(sl: dict, exposure: float, navigation: float) -> list[str]:
     reasons = []
     if sl["thunder"] >= 0.40 and exposure >= 0.45:
-        reasons.append("雷雨機率 ≥ 40%，且這段是暴露地形")
+        reasons.append("雷雨機率已經到四成，而且這段沒有遮蔽")
     if sl["gust_ms"] > 15 and exposure >= 0.40:
-        reasons.append(f"陣風 {sl['gust_ms']:.0f} m/s，超過 15 m/s")
+        reasons.append(f"風速每秒 {sl['gust_ms']:.0f} 公尺，超過 15 公尺")
     if sl["vis_m"] < 500 and navigation >= 0.25:
-        reasons.append(f"能見度 {sl['vis_m']:.0f} m，低於 500 m")
+        reasons.append(f"能見度大約 {sl['vis_m']:.0f} 公尺，低於 500 公尺")
     return reasons
 
 

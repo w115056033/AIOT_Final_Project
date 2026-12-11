@@ -16,6 +16,7 @@ else:
 from app.iot.sensors import read_sensors
 from app.knowledge.kg import build_graph, query_facts
 from app.knowledge.rag import search
+from app.llm import answer_knowledge
 from app.orchestrator.planner import plan
 from app.schemas import PlanRequest
 
@@ -56,7 +57,9 @@ def dispatch(path: str, body: dict | None) -> dict:
     if clean == "/api/plan":
         return _plan(body or {})
     if clean == "/api/knowledge":
-        return {"hits": search(query.get("q") or "高山 風險 步程", query.get("route_id"), limit=6)}
+        question = query.get("q") or "高山 風險 步程"
+        hits = search(question, query.get("route_id"), limit=6)
+        return {"hits": hits, "answer": answer_knowledge(question, hits)}
     if clean.startswith("/api/kg/"):
         route_id = clean.removeprefix("/api/kg/")
         scenario = query.get("scenario") or "normal"

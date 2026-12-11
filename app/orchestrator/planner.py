@@ -1,6 +1,7 @@
 """Evidence-Grounded Trip Planning。LLM 的位置留給解釋；數字在這裡算出來。"""
 
 import math
+import os
 import time
 from datetime import date
 
@@ -18,6 +19,7 @@ from app.tools.ams import screen_ams
 from app.tools.hiking_time import estimate_segments
 from app.tools.optimizer import choose_three
 from app.tools.risk import aggregate, score_segment
+from app.llm import explain_decision
 from app.tools.weather import resolve_weather, slice_for_clock, window_score
 
 SCENARIO_LABEL = {
@@ -34,6 +36,19 @@ FIT_LABEL = {
     "leader": "領隊",
 }
 DEFAULT_LOAD = {"novice": 12, "intermediate": 11, "experienced": 10, "leader": 10}
+FLAG_LABEL = {
+    "typhoon": "颱風",
+    "heavy_rain": "豪雨",
+    "closure": "步道封閉",
+    "wind": "強風",
+    "medical": "嚴重症狀",
+}
+VERDICT_LABEL = {
+    "GO": "可以出發",
+    "CONDITIONAL": "有條件才走",
+    "HOLD": "先暫停",
+    "NO_GO": "不要出發",
+}
 
 
 def _blank(status: str, state: str, brief: dict, question: dict | None, trace: list[dict]) -> dict:
@@ -64,7 +79,7 @@ def _meta(scenario: str, seed: int, weather: dict | None = None) -> dict:
         assumption = weather["assumption"]
         snapshot_id = f"{routes_version}+{weather.get('version', 'weather')}"
     else:
-        assumption = f"天氣使用「{label}」情境快照，不是出發日的中央氣象署預報。出發前 48 小時要整包重算。"
+        assumption = f"天氣用的是「{label}」這種事先準備的情況，不是出發日的氣象署預報。出發前兩天要再算一次。"
         snapshot_id = f"{routes_version}+weather-snap-2026-10-31"
     return {
         "snapshot_id": snapshot_id,
@@ -74,7 +89,7 @@ def _meta(scenario: str, seed: int, weather: dict | None = None) -> dict:
         "scenario": scenario,
         "scenario_label": label,
         "weather_assumption": assumption,
-        "disclaimer": "這是行前決策支援，不是領隊、不是醫療診斷、也不保證安全。最後決定權在隊伍自己。",
+        "disclaimer": "這只是出發前的參考，不是領隊，也不是看病。走不走由你們自己決定。",
     }
 
 
@@ -151,9 +166,9 @@ def _water(candidate: dict) -> dict:
     if carry > 0.05:
         peak = max(peak, carry)
         legs.append({"to": "行程結束前", "liters": round(carry, 1)})
-    note = f"取水點之間，每人約需 {peak:.1f} L（每小時 0.4 L，規劃用時）。"
+    note = f"取水點之間，每人大約要帶 {peak:.1f} 公升（按每小時 0.4 公升、用計畫時間算）。"
     if peak > 3:
-        note += " 超過一般 3 L 攜行量，要加掛水袋或改在更早的點補水。"
+        note += " 超過一般會帶的 3 公升，要加水袋，或提早補水。"
     return {"per_person_peak_l": round(peak, 1), "legs": legs, "note": note}
 
 
@@ -235,7 +250,7 @@ def _public_brief(brief: dict, route: dict | None) -> dict:
     }
 
 
-def plan(req: PlanRequest) -> dict:
+def plan(req: PlanRequest, *, explain: bool = True) -> dict:
     started = time.perf_counter()
     brief = _merge(req)
     route = route_by_id(brief["route_id"]) if brief.get("route_id") else None
@@ -255,16 +270,16 @@ def plan(req: PlanRequest) -> dict:
     assert route is not None
     if brief["party_size"] is None:
         brief["party_size"] = 2
-        brief["assumptions"].append("人數未說明，先以 2 人估算")
+        brief["assumptions"].append("沒寫人數，先用 2 人算")
     if brief["load_kg"] is None:
         brief["load_kg"] = DEFAULT_LOAD[brief["fitness"]]
-        brief["assumptions"].append(f"揹負未說明，先以 {brief['load_kg']:.0f} kg 估算")
+        brief["assumptions"].append(f"沒寫揹多重，先用 {brief['load_kg']:.0f} 公斤算")
 
     t0 = time.perf_counter()
     trace.append(
         {
             "stage": "Plan",
-            "detail": "拆成步程、天氣窗、高山症篩檢、許可與床位、逐段風險、三個候選。",
+            "detail": "會看步行時間、天氣、高山症、許可和床位，再排出三種走法。",
             "ms": int((time.perf_counter() - t0) * 1000),
         }
     )
@@ -289,9 +304,9 @@ def plan(req: PlanRequest) -> dict:
         {
             "stage": "Acquire",
             "detail": (
-                f"讀取 {route['name']} 路線快照、{weather['label']}「{SCENARIO_LABEL[brief['scenario']]}」天氣、"
-                f"知識卡 {len(knowledge)} 筆。"
-                + ("已讀中央氣象署一週預報。" if weather.get("live") else "這次不是氣象署即時預報。")
+                f"查了{route['name']}、{weather['label']}的「{SCENARIO_LABEL[brief['scenario']]}」天氣，"
+                f"還有 {len(knowledge)} 筆資料。"
+                + ("已經讀到中央氣象署這一週的預報。" if weather.get("live") else "這次不是氣象署的即時預報。")
             ),
             "ms": max(1, int((time.perf_counter() - t0) * 1000)),
         }
@@ -314,8 +329,8 @@ def plan(req: PlanRequest) -> dict:
             {
                 "code": "wind",
                 "severity": "critical",
-                "message": f"暴露路段全天陣風超過 15 m/s（最高 {weather['planning']['gust_ms']:.0f} m/s）。",
-                "action": "改期或改走有遮蔽的低海拔路線。",
+                "message": f"沒有遮蔽的路段，整天的風都超過每秒 15 公尺（最高 {weather['planning']['gust_ms']:.0f}）。",
+                "action": "改期，或改走有遮蔽、海拔低一點的路。",
             }
         )
     force_drop = ams["score"] >= 7
@@ -328,8 +343,8 @@ def plan(req: PlanRequest) -> dict:
         {
             "stage": "Analyze",
             "detail": (
-                f"{HIKING_VERSION}，蒙地卡羅 {estimate['draws']} 次，種子 {brief['seed']}。"
-                f"全程 P50 {estimate['p50_min']:.0f} 分、P90 {estimate['p90_min']:.0f} 分。"
+                f"步行時間重複估算 {estimate['draws']} 次。"
+                f"一般約 {estimate['p50_min']:.0f} 分鐘，要預留到 {estimate['p90_min']:.0f} 分鐘。"
                 f"高山症篩檢 {ams['level_label']}（{ams['score']}）。"
             ),
             "ms": max(1, int((time.perf_counter() - t0) * 1000)),
@@ -354,7 +369,7 @@ def plan(req: PlanRequest) -> dict:
     trace.append(
         {
             "stage": "Generate",
-            "detail": "產出安全、平衡、進取三個候選，並標出各自過不了的硬約束。",
+            "detail": "排出較保守、居中、較趕三種走法，並標出各自過不了的條件。",
             "ms": max(1, int((time.perf_counter() - t0) * 1000)),
         }
     )
@@ -377,7 +392,7 @@ def plan(req: PlanRequest) -> dict:
     state = {"NO_GO": "Blocked", "HOLD": "Hold", "CONDITIONAL": "Done", "GO": "Done"}[decision["verdict"]]
     card = _emergency(brief, route, decision, chosen, ams)
     profile = _profile(route)
-    return {
+    outcome = {
         "status": decision["verdict"],
         "state": state,
         "clarifying_question": None,
@@ -395,14 +410,49 @@ def plan(req: PlanRequest) -> dict:
         "evidence": ledger.to_list(),
         "audit": {"claims": checked["claims"], "dropped": checked["dropped"], "egr": checked["egr"]},
         "method": {
-            "hiking": "Tobler 坡度速度 × 體能 × 揹負 × 路面 × 天氣 × 海拔，含每小時 10 分鐘休息，再以蒙地卡羅取 P50／P90。",
-            "risk": f"加權 {WEIGHT_VERSION}：地形 0.22、天氣 0.24、暴露 0.20、導航 0.18、隊伍 0.16。權重尚未專家校準。",
-            "ams": "睡眠海拔、單日睡眠高度增益、日間高點、既往高山症與新手。嚴重症狀不計分，直接紅旗。",
-            "optimizer": "硬約束（許可、床位、天候窗、最晚到達）不滿足即不可行。安全候選失敗時會改為不登頂再試一次。",
+            "hiking": "依坡度估算速度，再看體能、揹負、路面、天氣和海拔。每走 1 小時加 10 分鐘休息，重複估算後取出一般時間和要預留的時間。",
+            "risk": "風險分數把地形、天氣、暴露、找路和隊伍加在一起，權重還沒請專家調整。它只用來比較，不能把颱風或封閉平均掉。",
+            "ams": "看睡覺的海拔、一天上升多少、白天最高點、以前有沒有高山症，以及是不是新手。嚴重症狀不計分，直接判定不能再往上。",
+            "optimizer": "許可、床位、可走的時段、最晚要到的時間，少一項就不能排成可以走。保守走法排不出來時，會改成不登頂再試一次。",
         },
         "drivers": estimate["drivers"],
         "assumptions": estimate["assumptions"] + brief["assumptions"],
+        "explanation": None,
         "meta": _meta(brief["scenario"], brief["seed"], weather),
+    }
+    outcome["meta"]["llm"] = "skipped"
+    if explain:
+        text = explain_decision(_speech_packet(outcome))
+        if text:
+            outcome["explanation"] = text
+            outcome["meta"]["llm"] = "explained"
+        elif os.environ.get("LLM_API_KEY", "").strip():
+            outcome["meta"]["llm"] = "failed"
+    return outcome
+
+
+def _speech_packet(outcome: dict) -> dict:
+    chosen = next(item for item in outcome["candidates"] if item["id"] == outcome["recommended_id"])
+    return {
+        "status": outcome["status"],
+        "headline": outcome["decision"]["headline"],
+        "reasons": outcome["decision"]["reasons"],
+        "red_flags": [flag["message"] for flag in outcome["decision"]["red_flags"]],
+        "recommended": {
+            "name": chosen["name"],
+            "feasible": chosen["feasible"],
+            "risk": chosen["risk"]["score"],
+            "blocks": chosen.get("blocks") or [],
+        },
+        "evidence": [
+            {
+                "claim": row["claim"],
+                "value": row["value"],
+                "source": row["source"]["name"],
+            }
+            for row in outcome["evidence"][:8]
+        ],
+        "weather": outcome["meta"]["weather_assumption"],
     }
 
 
@@ -418,27 +468,27 @@ def _understand_text(brief: dict, route: dict | None) -> str:
         parts.append(f"{brief['party_size']} 人")
     if not parts:
         return "還沒有足夠的行程資料，先補最關鍵的一項。"
-    return "辨識為 " + "、".join(parts) + "。"
+    return "這次是" + "、".join(parts) + "。"
 
 
 def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
     if flags:
         return {
             "verdict": "NO_GO",
-            "headline": "紅旗成立，這次不出發。",
+            "headline": "有不能進山的情況，這次不出發。",
             "reasons": [flag["message"] + flag["action"] for flag in flags],
         }
     if route["permit_required"] and brief["has_permit"] is False:
         return {
             "verdict": "HOLD",
             "headline": "入園許可還沒有，行程先停在這裡。",
-            "reasons": ["許可是硬約束。沒有許可的行程即使風景和體能都好，也不能標成可行。"],
+            "reasons": ["沒有入園許可就不能排成可以走。風景好或體能夠，也不能補上這項。"],
         }
     if route["hut_required"] and brief["has_hut"] is False:
         return {
             "verdict": "HOLD",
             "headline": f"{route['hut_name']}沒有床位，不能照過夜行程出發。",
-            "reasons": ["床位不是加分項。沒有床位就要改期，或改選不必過夜的路線。"],
+            "reasons": ["沒有床位就要改期，或改走不用過夜的路線。"],
         }
     feasible = [item for item in candidates if item["feasible"]]
     if not feasible:
@@ -448,34 +498,34 @@ def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
                 reasons.append(f"{item['name']}：{item['blocks'][0]}")
         return {
             "verdict": "HOLD",
-            "headline": "三個走法都過不了時間或天氣窗。",
-            "reasons": reasons or ["沒有任何候選同時滿足最晚到達與暴露段天氣窗。"],
+            "headline": "三種走法都趕不上，或是那段路的天氣不適合。",
+            "reasons": reasons or ["沒有一種走法又趕得上、又避開不該走的時段。"],
         }
     reasons = []
     verdict = "GO"
-    headline = f"在「{SCENARIO_LABEL[brief['scenario']]}」這個天氣假設下，可以照建議的走法出發。"
+    headline = f"以「{SCENARIO_LABEL[brief['scenario']]}」這個天氣來看，可以照建議的走法出發。"
     if ams["level"] in {"high", "very_high"}:
         verdict = "CONDITIONAL"
-        headline = "海拔與上升速度的壓力高，只建議最保守的走法，而且登頂可以放棄。"
-        reasons.append("高山症篩檢為" + ams["level_label"] + "：" + "、".join(ams["factors"][:3]) + "。")
+        headline = "爬升和睡覺的高度壓力比較大，只建議最保守的走法，登頂可以放棄。"
+        reasons.append("高山症是" + ams["level_label"] + "：" + "、".join(ams["factors"][:3]) + "。")
     chosen = next(item for item in candidates if item["id"] == recommended)
     if chosen["risk"]["score"] >= 0.58 and verdict == "GO":
         verdict = "CONDITIONAL"
-        headline = "路線風險偏高，可以走，但要接受更早折返。"
-        reasons.append(f"建議走法的加權風險 {chosen['risk']['score']:.2f}，已超過 0.58。")
+        headline = "這條路的風險偏高。可以走，但要更早折返。"
+        reasons.append(f"建議走法的風險分數是 {chosen['risk']['score']:.2f}，已經超過 0.58。")
     if brief["scenario"] == "thunderstorm":
         if verdict == "GO":
             verdict = "CONDITIONAL"
-            headline = "午前的窗還在，午後暴露段不要再進。"
-        reasons.append("午後雷雨機率已達需要改時間窗的門檻。趕在午前走完，不代表下午還能留在稜線上。")
+            headline = "上午還走得了，下午稜線上不要再留。"
+        reasons.append("午後雷雨的機率已經夠高，要改走路的時間。上午走完，不代表下午還能留在稜線上。")
     if chosen["dropped_summit"]:
         reasons.append("建議的走法不含登頂。")
     if not reasons and verdict == "GO":
-        reasons.append("紅旗沒有成立，許可與床位的前提也滿足，建議走法趕得上各日最晚到達。")
+        reasons.append("沒有不能進山的情況，許可和床位也有了，建議的走法趕得上每天最晚要到的時間。")
         if weather.get("live"):
-            reasons.append("這個 GO 依這次抓到的氣象署預報成立，預報更新後要重算。")
+            reasons.append("這次說可以走，是照剛抓到的氣象署預報。預報改了要再算。")
         else:
-            reasons.append("這個 GO 只在本次天氣快照的假設下成立。")
+            reasons.append("這次說可以走，只在這個假設的天氣下成立。")
     return {"verdict": verdict, "headline": headline, "reasons": reasons}
 
 
@@ -483,7 +533,7 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     doc = routes_doc()
     geom = ledger.add(
         "geom",
-        "路線幾何",
+        "路線的距離與海拔",
         route["name"],
         doc["source_name"],
         doc["source_url"],
@@ -494,9 +544,9 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     )
     model = ledger.add(
         "model",
-        "步程模型",
-        estimate["version"],
-        "Tobler 1993，加上路面與休息校正",
+        "步行時間怎麼估",
+        "依坡度估算，再留比較慢的時間",
+        "1993 年的坡度步行公式，再加上路面和休息",
         "",
         "model",
         "1993-01-01",
@@ -505,7 +555,7 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     )
     wx = ledger.add(
         "wx",
-        "天氣情境",
+        "用的天氣",
         f"{weather['label']}／{SCENARIO_LABEL[brief['scenario']]}",
         weather["source_name"],
         weather["source_url"],
@@ -528,8 +578,8 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     permit_id = ledger.add(
         "permit",
         "入園許可",
-        "需要且使用者表示已取得" if route["permit_required"] and brief["has_permit"] else (
-            "需要但尚未取得" if route["permit_required"] else "此路線快照不需入園抽籤"
+        "這條路要許可，你說已經取得" if route["permit_required"] and brief["has_permit"] else (
+            "這條路要許可，目前還沒有" if route["permit_required"] else "這條路不用入園抽籤"
         ),
         "使用者陳述與路線規範快照",
         route["official_url"],
@@ -539,13 +589,13 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     )
     claims = [
         {"claim": "高山症篩檢分數", "value": str(ams["score"]), "evidence_ids": [ams_id]},
-        {"claim": "天氣情境", "value": SCENARIO_LABEL[brief["scenario"]], "evidence_ids": [wx]},
-        {"claim": "許可狀態", "value": "見帳本", "evidence_ids": [permit_id]},
+        {"claim": "用的天氣", "value": SCENARIO_LABEL[brief["scenario"]], "evidence_ids": [wx]},
+        {"claim": "許可", "value": "見入園許可那一列", "evidence_ids": [permit_id]},
     ]
     for row in estimate["per_segment"]:
         claims.append(
             {
-                "claim": f"{row['seg_id']} P90",
+                "claim": f"{next((seg['name'] for seg in route['segments'] if seg['id'] == row['seg_id']), '這段路')}要預留的時間",
                 "value": f"{row['p90_min']:.0f} 分",
                 "evidence_ids": [geom, model, wx],
             }
@@ -560,9 +610,9 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
         )
     flag_id = ledger.add(
         "flag",
-        "紅旗檢查",
-        "成立：" + "、".join(flag["code"] for flag in flags) if flags else "未成立",
-        "DESIGN.md §7.5 規則，由程式判定",
+        "不能進山的條件",
+        "有：" + "、".join(FLAG_LABEL.get(flag["code"], flag["code"]) for flag in flags) if flags else "沒有",
+        "行前安全規則，由程式判定",
         "",
         "domain",
         "2026-10-31",
@@ -573,8 +623,9 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
 
 
 def _verify_text(decision, flags, checked) -> str:
-    flag_text = "紅旗成立，直接覆寫。" if flags else "紅旗未成立。"
-    return f"{flag_text} 證據覆蓋率 {checked['egr']:.0%}，{checked['claims']} 項數值有來源。結論：{decision['verdict']}。"
+    flag_text = "有不能進山的情況，所以直接判定不要出發。" if flags else "沒有不能進山的情況。"
+    covered = "列出的數字都有出處。" if checked["egr"] >= 1 else "有些數字還沒有出處。"
+    return f"{flag_text}{covered}結論是{VERDICT_LABEL.get(decision['verdict'], decision['verdict'])}。"
 
 
 def _conflicts(route: dict) -> list[dict]:
@@ -643,7 +694,7 @@ def _emergency(brief, route, decision, chosen, ams) -> dict:
             f"最後已知路線是{route['name']}，撤退點設在{retreat}。"
             "請說明人數、傷情、剩餘電量與最後通過的地名。"
         ),
-        "disclaimer": "緊急時以 119 與現場判斷為準。此卡不取代地圖，也不提供藥物劑量。",
+        "disclaimer": "緊急時打 119，並照現場判斷。這張卡不能代替地圖，也不會告訴你吃什麼藥。",
     }
 
 

@@ -1,7 +1,7 @@
 # 教學用路線快照。距離與海拔是整理後的參考值，出發前要再核對國家公園與最新圖資。
 version: routes-v1
 retrieved_at: "2026-10-31T12:00:00+08:00"
-source_name: 原型路線快照（官方步道說明與公開步程整理）
+source_name: 公開步道資料整理的距離與海拔，不是現場測量
 source_url: https://hike.taiwan.gov.tw/
 routes:
   - id: yushan_main
@@ -21,8 +21,8 @@ routes:
     official_url: https://www.ysnp.gov.tw/
     summary: 臺灣最高峰。新手最常低估的不是距離，而是睡眠海拔一次拉高，以及登頂日必須凌晨出發。
     water_conflict:
-      official: 塔塔加與排雲山莊可取水（快照）
-      community: 具名社群 2026-10-28：旱季沿途細流不穩，建議在排雲補滿再行動
+      official: 塔塔加與排雲山莊可取水
+      community: 山友 2026-10-28：旱季沿途細流不穩，建議在排雲補滿再行動
       community_observed_at: "2026-10-28"
     comms: [塔塔加遊客中心, 排雲山莊]
     days:
@@ -114,8 +114,8 @@ routes:
     official_url: https://www.spnp.gov.tw/
     summary: 碎石坡與單日睡眠高度增益都大。新手若沒有熟路的人同行，登頂應視為可以放棄的選項。
     water_conflict:
-      official: 三六九山莊有取水點（快照）
-      community: 具名社群：寒季水管可能結冰，需改帶足夠用水
+      official: 三六九山莊有取水點
+      community: 山友說：寒季水管可能結冰，需改帶足夠用水
       community_observed_at: "2026-01-12"
     comms: [雪山登山口, 三六九山莊]
     days:
@@ -205,10 +205,10 @@ routes:
     prior_sleep_alt_m: 1200
     prior_sleep_name: 台東海端附近
     official_url: https://www.ysnp.gov.tw/
-    summary: 湖本身不是技術攀登，行程長、日曬與飲水才是主要壓力。最後一天下降距離長，要用 P90 看會不會摸黑。
+    summary: 湖本身不是技術攀登，行程長、日曬和飲水才是主要壓力。最後一天下降很長，要用比較慢的時間看會不會摸黑。
     water_conflict:
-      official: 向陽山屋與嘉明湖山屋可取水（快照）
-      community: 具名社群：部分季節山屋供水限時，抵達後先補水再活動
+      official: 向陽山屋與嘉明湖山屋可取水
+      community: 山友說：部分季節山屋供水限時，抵達後先補水再活動
       community_observed_at: "2026-09-02"
     comms: [向陽登山口, 向陽山屋, 嘉明湖山屋]
     days:
@@ -280,10 +280,10 @@ routes:
     prior_sleep_alt_m: 2600
     prior_sleep_name: 松雪樓附近
     official_url: https://www.taroko.gov.tw/
-    summary: 稜線暴露、風勢常比距離更早成為限制。封閉公告是硬約束，不能用風景分數抵銷。
+    summary: 稜線沒有遮蔽，風常常比距離更早成為限制。官方如果公告封閉，就不能用風景好來抵銷。
     water_conflict:
-      official: 奇萊山屋有取水點（快照）
-      community: 具名社群：風大時稜線行進時間會明顯拉長
+      official: 奇萊山屋有取水點
+      community: 山友說：風大時稜線行進時間會明顯拉長
       community_observed_at: "2026-08-18"
     comms: [松雪樓, 奇萊山屋]
     days:
@@ -376,7 +376,7 @@ routes:
     summary: 短、陡度溫和，適合作為第一次接觸三千公尺的路線。限制通常是風，不是腳力。
     water_conflict:
       official: 沿途無穩定水源，需由松雪樓自備
-      community: 具名社群：假日停車與午後起風比路線本身更常打亂行程
+      community: 山友說：假日停車與午後起風比路線本身更常打亂行程
       community_observed_at: "2026-07-20"
     comms: [松雪樓, 合歡山莊]
     days:
@@ -434,7 +434,7 @@ routes:
     summary: 都市邊緣的火山步道。沒有百岳的海拔問題，濃霧時一樣會迷路，所以仍要有回頭時間。
     water_conflict:
       official: 步道上無取水點，於遊客中心自備
-      community: 具名社群：東北風強時噴氣口附近能見度下降很快
+      community: 山友說：東北風強時噴氣口附近能見度下降很快
       community_observed_at: "2026-11-02"
     comms: [小油坑遊客服務站, 七星山無線電波站附近]
     days:
@@ -491,8 +491,8 @@ routes:
     official_url: https://recreation.forest.gov.tw/
     summary: 階梯陡、下降長。很多隊伍不是倒在登頂，而是倒在第二天下山摸黑。
     water_conflict:
-      official: 北大武山屋可取水（快照）
-      community: 具名社群：假日山屋床位與用水都緊，沒床位不要硬擠
+      official: 北大武山屋可取水
+      community: 山友說：假日山屋床位與用水都緊，沒床位不要硬擠
       community_observed_at: "2026-10-05"
     comms: [登山口, 北大武山屋]
     days:

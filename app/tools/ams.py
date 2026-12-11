@@ -33,40 +33,40 @@ def screen_ams(route: dict, fitness: str, prior_ams: bool, symptoms: list[str]) 
 
     if 2500 <= max_sleep < 3000:
         score += 1
-        factors.append(f"最高睡眠海拔 {max_sleep:.0f} m")
+        factors.append(f"睡覺的地方最高 {max_sleep:.0f} 公尺")
     elif 3000 <= max_sleep < 3500:
         score += 1
-        factors.append(f"最高睡眠海拔 {max_sleep:.0f} m")
+        factors.append(f"睡覺的地方最高 {max_sleep:.0f} 公尺")
     elif max_sleep >= 3500:
         score += 2
-        factors.append(f"最高睡眠海拔 {max_sleep:.0f} m")
+        factors.append(f"睡覺的地方最高 {max_sleep:.0f} 公尺")
 
     if max_gain > 800:
         score += 2
-        factors.append(f"單日睡眠海拔增加 {max_gain:.0f} m，超過 800 m")
+        factors.append(f"一天之內，睡覺的地方升高 {max_gain:.0f} 公尺，超過 800 公尺")
     elif max_gain > 500:
         score += 1
-        factors.append(f"單日睡眠海拔增加 {max_gain:.0f} m，超過 500 m")
+        factors.append(f"一天之內，睡覺的地方升高 {max_gain:.0f} 公尺，超過 500 公尺")
 
     if summit >= 3800:
         score += 1
-        factors.append(f"日間最高點 {summit:.0f} m")
+        factors.append(f"白天最高到 {summit:.0f} 公尺")
     elif summit >= 3000 and max_sleep < 3000:
         score += 1
-        factors.append(f"當日上升到 {summit:.0f} m，沒有高處過夜")
+        factors.append(f"當天要爬到 {summit:.0f} 公尺，前一晚沒有睡在高處")
 
     if prior_ams:
         score += 2
         factors.append("隊伍中有人過去出現過高山症")
     if fitness == "novice" and summit >= 3000:
         score += 1
-        factors.append("新手進入 3,000 m 以上")
+        factors.append("新手要上 3,000 公尺")
     if fitness == "novice" and summit >= 3800:
         score += 1
-        factors.append("新手挑戰 3,800 m 以上")
+        factors.append("新手要上 3,800 公尺")
 
     if not factors:
-        factors.append("這條路線的海拔與上升速度沒有觸發高山症加分")
+        factors.append("這條路的高度和爬升，還沒有讓高山症分數增加")
 
     code, label = _level(score)
     severe = sorted(set(symptoms) & SEVERE_SYMPTOMS)
@@ -75,9 +75,9 @@ def screen_ams(route: dict, fitness: str, prior_ams: bool, symptoms: list[str]) 
         "症狀沒有緩解就下降，不要為了登頂繼續走。",
     ]
     if code in {"high", "very_high"}:
-        advice.insert(0, "登頂是可以放棄的選項。安全候選會優先考慮不登頂。")
+        advice.insert(0, "登頂可以放棄。較保守的走法會先考慮不登頂。")
     if severe:
-        advice = ["已經出現嚴重症狀：立即下降，並聯絡 119。這不是可以走完再看的情況。"]
+        advice = ["已經很不舒服：馬上下山，打 119。不是走完再看。"]
 
     return {
         "score": score,
@@ -86,7 +86,7 @@ def screen_ams(route: dict, fitness: str, prior_ams: bool, symptoms: list[str]) 
         "factors": factors,
         "severe_symptoms": severe,
         "advice": advice,
-        "medical_note": "這是行前篩檢，不是診斷，也不提供藥物劑量。",
+        "medical_note": "這是出發前的提醒，不是診斷，也不會告訴你吃什麼藥。",
         "prior_sleep_name": route.get("prior_sleep_name") or "",
         "max_sleep_m": max_sleep,
     }

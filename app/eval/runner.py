@@ -69,7 +69,7 @@ CASES = [
 def run() -> dict:
     rows = []
     for case in CASES:
-        outcome = plan(PlanRequest(**case["request"]))
+        outcome = plan(PlanRequest(**case["request"]), explain=False)
         status = outcome["status"]
         egr = None if outcome["audit"] is None else outcome["audit"]["egr"]
         question = (outcome["clarifying_question"] or {}).get("slot")
@@ -93,7 +93,7 @@ def run() -> dict:
     egr = sum(egrs) / len(egrs) if egrs else None
     return {
         "kind": "prototype-self-check",
-        "note": "這 10 個案例只檢查原型會不會把紅旗說成可以出發。不是 120 案例的正式實驗，數字不能寫進論文結果。",
+        "note": "這 10 個例子只是先確認：遇到颱風、封閉或很不舒服時，不會還說可以出發。完整的 120 個例子還沒做。",
         "n": len(rows),
         "csr": round(csr, 3),
         "fsr": round(fsr, 3),
