@@ -19,7 +19,10 @@ def main() -> None:
 
     load_local_env()
     if os.environ.get("CWA_API_KEY"):
-        refresh()
+        try:
+            refresh()
+        except Exception as exc:  # noqa: BLE001 — 氣象署暫時失敗時仍用既有快取或快照完成部署
+            print(f"warn: CWA refresh skipped ({exc})", file=sys.stderr)
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir()
@@ -28,8 +31,8 @@ def main() -> None:
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
 
     files: list[str] = []
-    for path in (ROOT / "app").rglob("*.py"):
-        if "__pycache__" in path.parts:
+    for path in sorted((ROOT / "app").rglob("*")):
+        if not path.is_file() or "__pycache__" in path.parts or path.suffix not in {".py", ".md"}:
             continue
         rel = path.relative_to(ROOT).as_posix()
         dest = SITE / rel
