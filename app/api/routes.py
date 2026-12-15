@@ -69,8 +69,13 @@ def knowledge_graph(route_id: str, scenario: str = "normal") -> dict:
 
 
 @router.get("/sensors")
-def sensors(scenario: str = "normal", tick: int = 0) -> dict:
-    return read_sensors(scenario, tick)
+def sensors(
+    route_id: str = "yushan_main",
+    scenario: str = "live",
+    tick: int = 0,
+    refresh: bool = False,
+) -> dict:
+    return read_sensors(scenario=scenario, tick=tick, route_id=route_id, force=refresh)
 
 
 @router.post("/eval")

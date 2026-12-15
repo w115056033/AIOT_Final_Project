@@ -8,7 +8,7 @@ from app.data_store import DATA, public_route, route_by_id, routes, routes_doc
 from app.eval.runner import run as run_eval
 from app.tools.cwa import enable_live
 
-if (DATA / "cwa_live.json").exists() and not os.environ.get("CWA_API_KEY"):
+if ((DATA / "cwa_live.json").exists() or (DATA / "cwa_obs.json").exists()) and not os.environ.get("CWA_API_KEY"):
     os.environ["TRAILGUARD_CWA"] = "file"
 else:
     enable_live()
@@ -72,7 +72,12 @@ def dispatch(path: str, body: dict | None) -> dict:
         graph["facts"] = query_facts(graph)
         return graph
     if clean == "/api/sensors":
-        return read_sensors(query.get("scenario") or "normal", int(query.get("tick") or 0))
+        return read_sensors(
+            scenario=query.get("scenario") or "live",
+            tick=int(query.get("tick") or 0),
+            route_id=query.get("route_id") or "yushan_main",
+            force=query.get("refresh") in {"1", "true", "True"},
+        )
     if clean == "/api/eval":
         return run_eval()
     if clean == "/api/routes":

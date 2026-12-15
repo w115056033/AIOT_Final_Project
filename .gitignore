@@ -27,6 +27,7 @@ venv/
 data/processed/
 data/kg/
 data/cwa_live.json
+data/cwa_obs.json
 results/
 _site/
 

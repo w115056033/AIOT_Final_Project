@@ -15,14 +15,18 @@ def main() -> None:
     import sys
 
     sys.path.insert(0, str(ROOT))
-    from app.tools.cwa import load_local_env, refresh
+    from app.tools.cwa import load_local_env, refresh, refresh_observations
 
     load_local_env()
     if os.environ.get("CWA_API_KEY"):
         try:
             refresh()
         except Exception as exc:  # noqa: BLE001 — 氣象署暫時失敗時仍用既有快取或快照完成部署
-            print(f"warn: CWA refresh skipped ({exc})", file=sys.stderr)
+            print(f"warn: CWA forecast refresh skipped ({exc})", file=sys.stderr)
+        try:
+            refresh_observations()
+        except Exception as exc:  # noqa: BLE001 — 測站觀測暫時失敗時不中斷部署
+            print(f"warn: CWA observation refresh skipped ({exc})", file=sys.stderr)
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir()
@@ -46,11 +50,12 @@ def main() -> None:
         rel = f"data/{stem}.json"
         (SITE / rel).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
         files.append(rel)
-    live = ROOT / "data" / "cwa_live.json"
-    if live.exists():
-        rel = "data/cwa_live.json"
-        shutil.copy(live, SITE / rel)
-        files.append(rel)
+    for extra in ("cwa_live.json", "cwa_obs.json"):
+        live = ROOT / "data" / extra
+        if live.exists():
+            rel = f"data/{extra}"
+            shutil.copy(live, SITE / rel)
+            files.append(rel)
 
     (SITE / "files.json").write_text(json.dumps(files, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {SITE} ({len(files)} engine files)")

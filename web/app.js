@@ -140,6 +140,13 @@ const state = {
   knowledge: null,
   graph: null,
   evalReport: null,
+  senseRoute: "yushan_main",
+  senseScenario: "live",
+  senseTick: 0,
+  senseData: null,
+  senseLoading: false,
+  senseError: "",
+  senseTimer: null,
 };
 
 function blankBrief() {
@@ -179,13 +186,15 @@ function plainSpeech(value) {
 
 function go(view) {
   state.view = view;
+  if (view !== "sense") stopSense();
   render();
   if (view === "knowledge") loadKnowledge();
+  if (view === "sense") startSense();
 }
 
 function render() {
   const app = document.querySelector("#app");
-  const views = { home: viewHome, plan: viewPlan, knowledge: viewKnowledge, eval: viewEval };
+  const views = { home: viewHome, plan: viewPlan, knowledge: viewKnowledge, sense: viewSense, eval: viewEval };
   app.innerHTML = (views[state.view] || viewHome)();
   document.querySelectorAll(".nav a").forEach((link) => {
     link.classList.toggle("active", link.dataset.view === state.view);
@@ -324,6 +333,115 @@ function viewKnowledge() {
           <article class="panel"><h3>相關地點</h3><div class="pipe">${nodes.map((node) => `<span>${esc(KINDS[node.kind] || node.kind)} · ${esc(node.name)}</span>`).join("")}</div></article>
         </div>
       </div>
+    </section>`;
+}
+
+function fmtObsTime(raw) {
+  if (!raw) return "—";
+  return String(raw).slice(0, 16).replace("T", " ");
+}
+
+function fmtVal(val, unit = "") {
+  return val == null || val === "" ? "—" : `${val}${unit}`;
+}
+
+function senseReadoutHTML() {
+  if (state.senseLoading && !state.senseData) {
+    return `<div class="panel">正在讀取中央氣象署測站資料⋯⋯</div>`;
+  }
+  if (state.senseError) {
+    return `<div class="panel alert">${esc(state.senseError)}</div>`;
+  }
+  const d = state.senseData;
+  if (!d) {
+    return `<div class="panel">正在讀取中央氣象署測站資料⋯⋯</div>`;
+  }
+  if (d.source_kind === "unavailable" || !d.station) {
+    return `<div class="panel"><p>${esc(d.note)}</p></div>`;
+  }
+  const s = d.station;
+  const m = d.station_meta || {};
+  const kindLabel = {
+    cwa_obs: "中央氣象署即時測站",
+    cwa_forecast: "中央氣象署鄉鎮預報",
+    simulation: "異常警示模擬",
+  }[d.source_kind] || "觀測資料";
+  const metaParts = [];
+  if (m.altitude_m != null) metaParts.push(`海拔 ${m.altitude_m} 公尺`);
+  const area = `${m.county || ""}${m.town || ""}`;
+  if (area) metaParts.push(area);
+  if (m.distance_km != null && d.source_kind === "cwa_obs") metaParts.push(`距路線約 ${m.distance_km} 公里`);
+  if (m.obs_time) metaParts.push(`觀測時間 ${fmtObsTime(m.obs_time)}`);
+
+  const windVal = s.gust_ms != null ? `${s.gust_ms} m/s` : fmtVal(s.wind_ms, " m/s");
+  const windLabel = s.gust_ms != null && s.wind_ms != null
+    ? `最大陣風（平均 ${s.wind_ms} m/s）`
+    : s.gust_ms != null
+      ? "最大陣風"
+      : "平均風速";
+  const secondCard = d.wearable
+    ? `<article class="stat"><b>${d.wearable.spo2}%</b><span>血氧模擬（心率 ${d.wearable.hr} bpm）</span></article>`
+    : `<article class="stat"><b>${esc(windVal)}</b><span>${esc(windLabel)}</span></article>`;
+  const rainCard = s.rain_mm != null
+    ? `<article class="stat"><b>${s.rain_mm} mm</b><span>今日累積雨量</span></article>`
+    : s.precip_prob != null
+      ? `<article class="stat"><b>${s.precip_prob}%</b><span>時段降雨機率</span></article>`
+      : `<article class="stat"><b>—</b><span>今日累積雨量</span></article>`;
+
+  const extras = [];
+  if (s.pressure_hpa != null) extras.push(`氣壓 ${s.pressure_hpa} hPa`);
+  if (s.visibility) extras.push(`能見度 ${s.visibility}`);
+  if (d.wearable && s.gust_ms != null) extras.push(`陣風 ${s.gust_ms} m/s`);
+
+  const alertsHtml = (d.alerts || []).length
+    ? d.alerts.map((item) => `<div class="alert ${item.level === "watch" ? "watch" : ""}" style="margin-top:10px"><b>${esc(item.message)}</b><br>${esc(item.action)}</div>`).join("")
+    : `<div class="panel" style="margin-top:12px">目前各項觀測數值未達警戒門檻。</div>`;
+
+  const sourceLink = m.source_url
+    ? ` · <a href="${esc(m.source_url)}" target="_blank" rel="noopener">中央氣象署開放資料平臺</a>`
+    : "";
+
+  return `
+    <article class="panel" style="margin-bottom:12px">
+      <span class="badge">${esc(kindLabel)}</span>${s.weather ? ` <span class="badge">${esc(s.weather)}</span>` : ""}
+      <h3 style="margin:10px 0 4px">${esc(m.station_name || d.route_name)}${m.station_id && m.station_id !== "SIM" ? ` <span class="muted">(${esc(m.station_id)})</span>` : ""}</h3>
+      <p class="muted" style="margin:0">${esc(metaParts.join(" · "))}</p>
+    </article>
+    <div class="sense-grid">
+      <article class="stat"><b>${esc(fmtVal(s.temp_c, "°C"))}</b><span>氣溫</span></article>
+      ${secondCard}
+      <article class="stat"><b>${esc(fmtVal(s.humidity, "%"))}</b><span>相對濕度</span></article>
+      ${rainCard}
+    </div>
+    ${extras.length ? `<p class="muted" style="margin-top:10px">${esc(extras.join(" · "))}</p>` : ""}
+    ${alertsHtml}
+    <p class="muted" style="margin-top:12px">${esc(d.note)}${sourceLink}</p>`;
+}
+
+function viewSense() {
+  const isLive = state.senseScenario === "live";
+  const simChips = [
+    ["live", "回到即時測站"],
+    ["wind", "強風模擬"],
+    ["storm", "大雨模擬"],
+    ["spo2", "低血氧模擬"],
+  ];
+  return `
+    <section class="section" style="margin-top:0">
+      <h2>山區即時觀測</h2>
+      <p class="muted">串接中央氣象署即時氣象站觀測資料，出發前直接查看各路線鄰近測站的氣溫、風速、濕度與雨量。</p>
+      <div class="presets">
+        ${ROUTES.map(([id, name]) => `<button class="chip ${isLive && state.senseRoute === id ? "on" : ""}" type="button" data-sense-route="${id}">${esc(name)}</button>`).join("")}
+        <button class="btn line" type="button" data-action="sense-refresh" ${state.senseLoading ? "disabled" : ""}>${state.senseLoading ? "更新中⋯⋯" : "更新資料"}</button>
+      </div>
+      <div id="sense-readout">${senseReadoutHTML()}</div>
+      <details class="panel" style="margin-top:16px" ${isLive ? "" : "open"}>
+        <summary>異常警示模擬（測試警戒畫面）</summary>
+        <p class="muted">平時天氣穩定時，可切換模擬數值查看強風、大雨或低血氧警戒提示。</p>
+        <div class="presets" style="margin-bottom:0">
+          ${simChips.map(([id, label]) => `<button class="chip ${state.senseScenario === id ? "on" : ""}" type="button" data-sense="${id}">${esc(label)}</button>`).join("")}
+        </div>
+      </details>
     </section>`;
 }
 
@@ -671,6 +789,47 @@ async function loadKnowledge() {
   }
 }
 
+function stopSense() {
+  if (state.senseTimer) {
+    clearInterval(state.senseTimer);
+    state.senseTimer = null;
+  }
+}
+
+async function loadSense(force = false) {
+  if (state.view !== "sense") return;
+  state.senseLoading = true;
+  state.senseError = "";
+  if (!state.senseData || force) render();
+  try {
+    const params = new URLSearchParams({
+      route_id: state.senseRoute,
+      scenario: state.senseScenario,
+      tick: String(state.senseTick),
+    });
+    if (force) params.set("refresh", "1");
+    state.senseData = await api(`/api/sensors?${params.toString()}`);
+  } catch (err) {
+    state.senseError = STATIC_SITE
+      ? "無法讀取氣象觀測資料，請重新整理後再試。"
+      : "無法連線至氣象觀測服務，請確認伺服器運作中。";
+  } finally {
+    state.senseLoading = false;
+    if (state.view === "sense") render();
+  }
+}
+
+function startSense() {
+  stopSense();
+  loadSense(false);
+  const interval = state.senseScenario === "live" ? 60000 : 3000;
+  state.senseTimer = setInterval(() => {
+    if (state.view !== "sense") return;
+    if (state.senseScenario !== "live") state.senseTick += 1;
+    loadSense(false);
+  }, interval);
+}
+
 async function runEval() {
   const box = document.querySelector("#eval-out");
   if (box) box.innerHTML = "<div class='panel'>測試執行中⋯⋯</div>";
@@ -698,6 +857,7 @@ document.body.addEventListener("click", (event) => {
     if (value) answer("start_date", value, value);
   }
   if (action?.dataset.action === "search") loadKnowledge();
+  if (action?.dataset.action === "sense-refresh") loadSense(true);
   if (action?.dataset.action === "eval") runEval();
   if (action?.dataset.action === "print") window.print();
   const pick = event.target.closest("[data-pick]");
@@ -708,11 +868,27 @@ document.body.addEventListener("click", (event) => {
   }
   const choice = event.target.closest("[data-answer]");
   if (choice) answer(choice.dataset.answer, choice.dataset.value, choice.dataset.label);
+  const senseRoute = event.target.closest("[data-sense-route]");
+  if (senseRoute) {
+    state.senseRoute = senseRoute.dataset.senseRoute;
+    state.senseScenario = "live";
+    state.senseTick = 0;
+    state.senseData = null;
+    startSense();
+  }
+  const sense = event.target.closest("[data-sense]");
+  if (sense) {
+    state.senseScenario = sense.dataset.sense;
+    state.senseTick = 0;
+    state.senseData = null;
+    startSense();
+  }
 });
 
 if (location.hash) {
   const name = location.hash.slice(1);
-  if (["home", "plan", "knowledge", "eval"].includes(name)) state.view = name;
+  if (["home", "plan", "knowledge", "sense", "eval"].includes(name)) state.view = name;
 }
 render();
 if (state.view === "knowledge") loadKnowledge();
+if (state.view === "sense") startSense();

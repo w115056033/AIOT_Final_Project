@@ -1,6 +1,7 @@
 """中央氣象署鄉鎮一週預報。金鑰只從環境讀，不寫進頁面。"""
 
 import json
+import math
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,11 +11,25 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 CACHE = DATA / "cwa_live.json"
+OBS_CACHE = DATA / "cwa_obs.json"
 TZ = timezone(timedelta(hours=8))
 SOURCE = "中央氣象署鄉鎮未來一週預報"
+OBS_SOURCE = "中央氣象署即時氣象站觀測資料"
+OBS_DATASETS = ("O-A0003-001", "O-A0001-001")
 NOTE = "代表點是鄉鎮公所，不是山屋。這份產品沒有陣風與實測能見度：陣風沿用最大風速，雷雨與能見度依天氣現象文字推估。"
 WINDOWS = {"night": (0, 5), "morning": (5, 11), "afternoon": (11, 18)}
 WINDOW_LABEL = {"night": "凌晨", "morning": "上午", "afternoon": "午後"}
+
+# 路線對應的即時氣象站優先名單與座標（找不到優先測站時，自動改取最近的有效測站）。
+ROUTE_STATIONS = {
+    "yushan_main": (["玉山", "玉山風口", "排雲", "阿里山"], 23.470, 120.957),
+    "xueshan": (["雪山東峰", "桃山", "武陵", "思源", "梨山"], 24.383, 121.231),
+    "jiaming": (["向陽", "向陽山", "利稻", "海端", "關山"], 23.295, 121.032),
+    "qilai": (["合歡山", "合歡山頂", "松雪樓", "奇萊稜線", "翠峰"], 24.119, 121.318),
+    "hehuan_east": (["合歡山", "合歡山頂", "松雪樓", "昆陽", "翠峰"], 24.140, 121.280),
+    "qixing": (["鞍部", "陽明山", "竹子湖", "大屯山", "小油坑"], 25.171, 121.553),
+    "beidawu": (["泰武", "舊泰武", "瑪家", "新瑪家", "三地門"], 22.627, 120.761),
+}
 
 # 一週、逐 12 小時的鄉鎮檔。F-D0047-091 只有縣市，山徑要對到鄰近公所。
 REGIONS = {
@@ -44,7 +59,7 @@ def enable_live() -> None:
     """有金鑰就現抓；靜態網站只有快取檔時改讀檔。"""
     if os.environ.get("CWA_API_KEY"):
         os.environ["TRAILGUARD_CWA"] = "1"
-    elif CACHE.exists():
+    elif CACHE.exists() or OBS_CACHE.exists():
         os.environ["TRAILGUARD_CWA"] = "file"
 
 
@@ -272,4 +287,220 @@ def forecast_for(region: str, start_date: str | None) -> dict | None:
             "預報點為鄰近鄉鎮公所（非山屋高度），陣風以最大風速代估，雷雨與能見度由天氣現象推算，"
             "出發前請依最新預報重算。"
         ),
+    }
+
+
+def _obs_num(
+    value: object,
+    *,
+    low: float = -50.0,
+    high: float | None = None,
+    allow_trace: bool = False,
+) -> float | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if text in {"", "-", "X", "None", "null"}:
+        return None
+    if allow_trace and text.upper() == "T":
+        return 0.0
+    try:
+        num = float(text)
+    except ValueError:
+        return None
+    if num <= low:
+        return None
+    if high is not None and num > high:
+        return None
+    return num
+
+
+def _clean_text(value: object) -> str:
+    text = str(value or "").strip()
+    if text in {"", "-", "-99", "-99.0", "X", "None", "null"}:
+        return ""
+    return text
+
+
+def _coords(geo: dict) -> tuple[float | None, float | None]:
+    items = geo.get("Coordinates") or geo.get("coordinates") or []
+    chosen = next(
+        (item for item in items if str(item.get("CoordinateName") or "").upper() == "WGS84"),
+        items[0] if items else None,
+    )
+    if not isinstance(chosen, dict):
+        return None, None
+    lat = _obs_num(chosen.get("StationLatitude"), low=-90.0, high=90.0)
+    lon = _obs_num(chosen.get("StationLongitude"), low=-180.0, high=180.0)
+    return lat, lon
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.asin(math.sqrt(min(1.0, a))), 1)
+
+
+def _parse_station(raw: dict, dataset: str) -> dict | None:
+    name = _clean_text(raw.get("StationName") or raw.get("stationName"))
+    sid = _clean_text(raw.get("StationId") or raw.get("stationId"))
+    if not name:
+        return None
+    geo = raw.get("GeoInfo") or raw.get("geoInfo") or {}
+    obs = raw.get("ObsTime") or raw.get("obsTime") or {}
+    el = raw.get("WeatherElement") or raw.get("weatherElement") or {}
+    if not isinstance(el, dict):
+        return None
+    temp = _obs_num(el.get("AirTemperature"), low=-50.0, high=60.0)
+    if temp is None:
+        return None
+    gust_info = el.get("GustInfo") if isinstance(el.get("GustInfo"), dict) else {}
+    now_info = el.get("Now") if isinstance(el.get("Now"), dict) else {}
+    lat, lon = _coords(geo)
+    alt = _obs_num(geo.get("StationAltitude"), low=-50.0, high=5000.0)
+    return {
+        "station_id": sid,
+        "station_name": name,
+        "dataset": dataset,
+        "obs_time": _clean_text(obs.get("DateTime") or obs.get("dateTime")),
+        "county": _clean_text(geo.get("CountyName")),
+        "town": _clean_text(geo.get("TownName")),
+        "altitude_m": round(alt) if alt is not None else None,
+        "lat": lat,
+        "lon": lon,
+        "weather": _clean_text(el.get("Weather")),
+        "temp_c": round(temp, 1),
+        "humidity": _obs_num(el.get("RelativeHumidity"), low=-0.1, high=100.0),
+        "wind_ms": _obs_num(el.get("WindSpeed"), low=-0.1, high=100.0),
+        "gust_ms": _obs_num(
+            gust_info.get("PeakGustSpeed") if gust_info else el.get("PeakGustSpeed"),
+            low=-0.1,
+            high=120.0,
+        ),
+        "rain_mm": _obs_num(
+            now_info.get("Precipitation") if now_info else el.get("Precipitation"),
+            low=-0.1,
+            high=2000.0,
+            allow_trace=True,
+        ),
+        "pressure_hpa": _obs_num(el.get("AirPressure"), low=400.0, high=1100.0),
+        "visibility": _clean_text(el.get("VisibilityDescription")),
+    }
+
+
+def _fetch_obs_dataset(dataset: str) -> list[dict]:
+    key = os.environ.get("CWA_API_KEY", "")
+    if not key:
+        raise RuntimeError("沒有 CWA_API_KEY")
+    url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/{dataset}?format=JSON"
+    request = Request(url, headers={"Authorization": key, "User-Agent": "TrailGuardTW"})
+    with urlopen(request, timeout=40) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    if str(payload.get("success")).lower() != "true":
+        raise RuntimeError(f"{dataset} 沒有成功回傳")
+    records = payload.get("records") or {}
+    raw_list = records.get("Station") or records.get("location") or []
+    stations = []
+    for item in raw_list:
+        parsed = _parse_station(item, dataset)
+        if parsed:
+            stations.append(parsed)
+    return stations
+
+
+def _pick_station(stations: list[dict], preferred: list[str], lat: float, lon: float) -> dict | None:
+    for want in preferred:
+        for st in stations:
+            if st["station_name"] == want:
+                dist = _haversine_km(lat, lon, st["lat"], st["lon"]) if st["lat"] is not None and st["lon"] is not None else None
+                return {**st, "distance_km": dist}
+    with_geo = [st for st in stations if st["lat"] is not None and st["lon"] is not None]
+    if not with_geo:
+        return None
+    nearest = min(with_geo, key=lambda st: _haversine_km(lat, lon, st["lat"], st["lon"]))
+    dist = _haversine_km(lat, lon, nearest["lat"], nearest["lon"])
+    return {**nearest, "distance_km": dist}
+
+
+def refresh_observations() -> dict:
+    """抓中央氣象署署屬站（O-A0003-001）與自動站（O-A0001-001），對應 7 條路線寫入 data/cwa_obs.json。"""
+    load_local_env()
+    stations: list[dict] = []
+    errors: list[str] = []
+    for dataset in OBS_DATASETS:
+        try:
+            stations.extend(_fetch_obs_dataset(dataset))
+        except Exception as exc:  # noqa: BLE001 — 其中一個資料集失敗時仍保留另一個
+            errors.append(f"{dataset}: {exc}")
+    if not stations:
+        raise RuntimeError("無法取得氣象署觀測站資料（" + "；".join(errors) + "）")
+    by_route: dict[str, dict] = {}
+    for route_id, (preferred, lat, lon) in ROUTE_STATIONS.items():
+        picked = _pick_station(stations, preferred, lat, lon)
+        if picked:
+            by_route[route_id] = picked
+    document = {
+        "source_name": OBS_SOURCE,
+        "source_url": "https://opendata.cwa.gov.tw/dataset/observation/O-A0003-001",
+        "fetched_at": datetime.now(TZ).isoformat(timespec="minutes"),
+        "routes": by_route,
+    }
+    OBS_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = OBS_CACHE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(OBS_CACHE)
+    return document
+
+
+def _obs_cache() -> dict | None:
+    if not OBS_CACHE.exists():
+        return None
+    try:
+        data = json.loads(OBS_CACHE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) and data.get("routes") else None
+
+
+def _obs_fresh(document: dict, minutes: int = 10) -> bool:
+    try:
+        fetched = datetime.fromisoformat(document["fetched_at"])
+    except (KeyError, ValueError):
+        return False
+    if fetched.tzinfo is None:
+        fetched = fetched.replace(tzinfo=TZ)
+    return datetime.now(TZ) - fetched < timedelta(minutes=minutes)
+
+
+def load_observations(*, force: bool = False) -> dict | None:
+    mode = os.environ.get("TRAILGUARD_CWA")
+    if mode == "1":
+        current = _obs_cache()
+        if current and _obs_fresh(current, minutes=1 if force else 10):
+            return current
+        try:
+            return refresh_observations()
+        except Exception:
+            return current
+    if mode == "file":
+        return _obs_cache()
+    return None
+
+
+def observation_for(route_id: str, *, force: bool = False) -> dict | None:
+    document = load_observations(force=force)
+    if not document:
+        return None
+    station = document["routes"].get(route_id)
+    if not station:
+        return None
+    dataset = station.get("dataset") or "O-A0003-001"
+    return {
+        **station,
+        "fetched_at": document["fetched_at"],
+        "source_name": document["source_name"],
+        "source_url": f"https://opendata.cwa.gov.tw/dataset/observation/{dataset}",
     }
