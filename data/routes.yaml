@@ -1,7 +1,7 @@
 # 教學用路線快照。距離與海拔是整理後的參考值，出發前要再核對國家公園與最新圖資。
 version: routes-v1
 retrieved_at: "2026-10-31T12:00:00+08:00"
-source_name: 公開步道資料整理的距離與海拔，不是現場測量
+source_name: 整理自公開步道資料（非現場實測）
 source_url: https://hike.taiwan.gov.tw/
 routes:
   - id: yushan_main
@@ -19,7 +19,7 @@ routes:
     prior_sleep_alt_m: 2200
     prior_sleep_name: 阿里山附近
     official_url: https://www.ysnp.gov.tw/
-    summary: 臺灣最高峰。新手最常低估的不是距離，而是睡眠海拔一次拉高，以及登頂日必須凌晨出發。
+    summary: 臺灣最高峰。主要考驗在第一晚過夜海拔直上 3,402 公尺，加上登頂日得凌晨摸黑出發。
     water_conflict:
       official: 塔塔加與排雲山莊可取水
       community: 山友 2026-10-28：旱季沿途細流不穩，建議在排雲補滿再行動
@@ -203,9 +203,9 @@ routes:
     trailhead: 向陽登山口
     summit: 嘉明湖
     prior_sleep_alt_m: 1200
-    prior_sleep_name: 台東海端附近
+    prior_sleep_name: 臺東海端附近
     official_url: https://www.ysnp.gov.tw/
-    summary: 湖本身不是技術攀登，行程長、日曬和飲水才是主要壓力。最後一天下降很長，要用比較慢的時間看會不會摸黑。
+    summary: 路徑本身沒有技術攀登，主要壓力在長距離步行、日曬與飲水補給；最後一天長下坡建議以保守步程估算，避免摸黑。
     water_conflict:
       official: 向陽山屋與嘉明湖山屋可取水
       community: 山友說：部分季節山屋供水限時，抵達後先補水再活動
@@ -280,7 +280,7 @@ routes:
     prior_sleep_alt_m: 2600
     prior_sleep_name: 松雪樓附近
     official_url: https://www.taroko.gov.tw/
-    summary: 稜線沒有遮蔽，風常常比距離更早成為限制。官方如果公告封閉，就不能用風景好來抵銷。
+    summary: 稜線全程無遮蔽，強風往往比距離更早讓隊伍折返；出發前務必確認國家公園是否公告封閉。
     water_conflict:
       official: 奇萊山屋有取水點
       community: 山友說：風大時稜線行進時間會明顯拉長
@@ -373,7 +373,7 @@ routes:
     prior_sleep_alt_m: 2600
     prior_sleep_name: 合歡山區前一晚
     official_url: https://www.taroko.gov.tw/
-    summary: 短、陡度溫和，適合作為第一次接觸三千公尺的路線。限制通常是風，不是腳力。
+    summary: 路程短、坡度平緩，適合當作第一座三千公尺高山，不過稜線風勢大，防風與保暖要帶夠。
     water_conflict:
       official: 沿途無穩定水源，需由松雪樓自備
       community: 山友說：假日停車與午後起風比路線本身更常打亂行程
@@ -429,7 +429,7 @@ routes:
     trailhead: 小油坑
     summit: 七星主峰
     prior_sleep_alt_m: 50
-    prior_sleep_name: 台北市區
+    prior_sleep_name: 臺北市區
     official_url: https://www.ymsnp.gov.tw/
     summary: 都市邊緣的火山步道。沒有百岳的海拔問題，濃霧時一樣會迷路，所以仍要有回頭時間。
     water_conflict:
@@ -489,7 +489,7 @@ routes:
     prior_sleep_alt_m: 400
     prior_sleep_name: 屏東山區聚落
     official_url: https://recreation.forest.gov.tw/
-    summary: 階梯陡、下降長。很多隊伍不是倒在登頂，而是倒在第二天下山摸黑。
+    summary: 階梯陡峭且回程下降幅度大，第二天登頂後一路下山非常考驗體力，常有隊伍在下撤段摸黑。
     water_conflict:
       official: 北大武山屋可取水
       community: 山友說：假日山屋床位與用水都緊，沒床位不要硬擠

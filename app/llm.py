@@ -79,9 +79,9 @@ def _readable(text: str) -> str:
 
 def explain_decision(packet: dict) -> str | None:
     return complete(
-        "下面這包 JSON 是已經算完的結論。用平常的語氣寫三到五句，像在跟隊友講，不要像報告。"
-        "只能講這包裡的判定、理由和不能進山的情況，不可以新增數字、時間、藥量或保證安全。"
-        "不要寫編號、方括號或「協調者」。若狀態是 NO_GO 或 HOLD，第一句就講為什麼不能出發。\n"
+        "以下 JSON 是已算完的行前評估結果。請用精簡、平實的繁體中文寫 2 到 4 句重點摘要，直接講結論、關鍵理由與注意事項。"
+        "禁止開場寒暄、禁止「總的來說」或「祝平安」等罐頭收尾、禁止反問使用者，也不可新增 JSON 以外的數字、時間、藥量或安全保證。"
+        "不要寫編號、方括號或「協調者」。若狀態是 NO_GO 或 HOLD，第一句直接說明不能出發的原因。\n"
         + json.dumps(packet, ensure_ascii=False)
     )
 
@@ -89,8 +89,8 @@ def explain_decision(packet: dict) -> str | None:
 def answer_knowledge(question: str, hits: list[dict]) -> str | None:
     cards = [{"title": hit["title"], "text": hit["text"], "source": hit["source"]} for hit in hits]
     return complete(
-        "用平常的語氣回答這個行前問題，像在跟隊友講。只能根據下面的資料，不要補資料裡沒有的數字或電話。"
-        "資料不夠就直接說目前答不了。\n"
+        "請根據以下資料卡片，用平實直接的繁體中文回答這個問題。第一句直接切入答案，不要寒暄（如「大家注意一下」），"
+        "也不要在結尾反問使用者或補充卡片以外的數字與電話；若資料不足就直說目前查無相關紀錄。\n"
         f"問題：{question}\n"
         + json.dumps(cards, ensure_ascii=False)
     )

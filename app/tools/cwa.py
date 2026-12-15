@@ -267,9 +267,9 @@ def forecast_for(region: str, start_date: str | None) -> dict | None:
         "note": document["note"],
         "tier": "open-data",
         "assumption": (
-            f"一般天氣用的是中央氣象署{area['label']}這一週的預報"
-            f"（{first:%m/%d %H:%M} 到 {last:%m/%d %H:%M}，這次對到{'、'.join(phrases)}）。"
-            "地點是鄉鎮公所，不是山屋。沒有單獨的陣風，先用最大風速；雷雨和能見度是照天氣描述估的。"
-            "預報更新後要再算一次。"
+            f"一般天氣取自中央氣象署{area['label']}一週預報"
+            f"（{first:%m/%d %H:%M}–{last:%m/%d %H:%M}，對應{'、'.join(phrases)}）。"
+            "預報點為鄰近鄉鎮公所（非山屋高度），陣風以最大風速代估，雷雨與能見度由天氣現象推算，"
+            "出發前請依最新預報重算。"
         ),
     }

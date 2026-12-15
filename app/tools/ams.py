@@ -33,20 +33,20 @@ def screen_ams(route: dict, fitness: str, prior_ams: bool, symptoms: list[str]) 
 
     if 2500 <= max_sleep < 3000:
         score += 1
-        factors.append(f"睡覺的地方最高 {max_sleep:.0f} 公尺")
+        factors.append(f"最高過夜海拔 {max_sleep:.0f} 公尺")
     elif 3000 <= max_sleep < 3500:
         score += 1
-        factors.append(f"睡覺的地方最高 {max_sleep:.0f} 公尺")
+        factors.append(f"最高過夜海拔 {max_sleep:.0f} 公尺")
     elif max_sleep >= 3500:
         score += 2
-        factors.append(f"睡覺的地方最高 {max_sleep:.0f} 公尺")
+        factors.append(f"最高過夜海拔 {max_sleep:.0f} 公尺")
 
     if max_gain > 800:
         score += 2
-        factors.append(f"一天之內，睡覺的地方升高 {max_gain:.0f} 公尺，超過 800 公尺")
+        factors.append(f"單日過夜海拔上升 {max_gain:.0f} 公尺（超過 800 公尺）")
     elif max_gain > 500:
         score += 1
-        factors.append(f"一天之內，睡覺的地方升高 {max_gain:.0f} 公尺，超過 500 公尺")
+        factors.append(f"單日過夜海拔上升 {max_gain:.0f} 公尺（超過 500 公尺）")
 
     if summit >= 3800:
         score += 1
@@ -66,7 +66,7 @@ def screen_ams(route: dict, fitness: str, prior_ams: bool, symptoms: list[str]) 
         factors.append("新手要上 3,800 公尺")
 
     if not factors:
-        factors.append("這條路的高度和爬升，還沒有讓高山症分數增加")
+        factors.append("此路線海拔與爬升幅度較低，高山症風險因子未加分")
 
     code, label = _level(score)
     severe = sorted(set(symptoms) & SEVERE_SYMPTOMS)
@@ -75,9 +75,9 @@ def screen_ams(route: dict, fitness: str, prior_ams: bool, symptoms: list[str]) 
         "症狀沒有緩解就下降，不要為了登頂繼續走。",
     ]
     if code in {"high", "very_high"}:
-        advice.insert(0, "登頂可以放棄。較保守的走法會先考慮不登頂。")
+        advice.insert(0, "登頂可視狀況放棄，安全方案會優先考慮不登頂。")
     if severe:
-        advice = ["已經很不舒服：馬上下山，打 119。不是走完再看。"]
+        advice = ["已出現嚴重高山症徵兆：請立即下降高度並撥打 119，切勿勉強續行。"]
 
     return {
         "score": score,
@@ -86,7 +86,7 @@ def screen_ams(route: dict, fitness: str, prior_ams: bool, symptoms: list[str]) 
         "factors": factors,
         "severe_symptoms": severe,
         "advice": advice,
-        "medical_note": "這是出發前的提醒，不是診斷，也不會告訴你吃什麼藥。",
+        "medical_note": "本結果僅供行前風險提醒，並非醫療診斷，亦不提供藥物劑量建議。",
         "prior_sleep_name": route.get("prior_sleep_name") or "",
         "max_sleep_m": max_sleep,
     }

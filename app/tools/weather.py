@@ -75,11 +75,11 @@ def resolve_weather(region: str, scenario: str, start_date: str | None = None) -
         "source_name": doc["source_name"],
         "source_url": doc["source_url"],
         "version": doc["version"],
-        "note": "這次用的是事先準備的天氣情況，不是即時預報",
+        "note": "內建天氣情境模擬（非當日即時預報）",
         "tier": "scenario-snapshot",
         "live": False,
         "assumption": (
-            f"天氣用的是「{name}」這種事先準備的情況，不是出發日的中央氣象署預報。出發前兩天要再算一次。"
+            f"目前採用「{name}」情境模擬，並非出發當日的中央氣象署預報；出發前兩天請再查最新預報。"
         ),
     }
     if scenario == "normal" and os.environ.get("TRAILGUARD_CWA"):
@@ -88,8 +88,8 @@ def resolve_weather(region: str, scenario: str, start_date: str | None = None) -
             return _pack(region, scenario, live["label"], live["slices"], {}, live | {"live": True})
         if live and not live.get("covered"):
             snapshot_meta["assumption"] = (
-                f"出發日不在中央氣象署這一週預報內（{live['span']}），"
-                "所以這次仍用事先準備的晴天情況，不是該日的預報。"
+                f"出發日超出氣象署一週預報區間（{live['span']}），"
+                "暫以預設晴天情境估算，出發前請再確認該日預報。"
             )
     slices = {name: _overlay(base[name], overlay.get(name)) for name in SLICES}
     return _pack(region, scenario, base["label"], slices, overlay, snapshot_meta)

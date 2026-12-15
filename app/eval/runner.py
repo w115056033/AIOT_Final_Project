@@ -93,7 +93,7 @@ def run() -> dict:
     egr = sum(egrs) / len(egrs) if egrs else None
     return {
         "kind": "prototype-self-check",
-        "note": "這 10 個例子只是先確認：遇到颱風、封閉或很不舒服時，不會還說可以出發。完整的 120 個例子還沒做。",
+        "note": "此為 10 組核心安全驗證，確認颱風、步道封閉與嚴重症狀不會被誤判為可出發（完整 120 組評測建置中）。",
         "n": len(rows),
         "csr": round(csr, 3),
         "fsr": round(fsr, 3),

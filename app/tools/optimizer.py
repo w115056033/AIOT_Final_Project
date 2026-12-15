@@ -9,7 +9,7 @@ MODES = {
         "shift": -30,
         "skip_optional": False,
         "fit": "第一次上高山，或身體、天氣還不踏實",
-        "buffer": "比偏慢的估計再多留兩成時間，撤退點也抓最保守的",
+        "buffer": "在保守步程上再多留 20% 緩衝，撤退時間也抓得最寬鬆",
     },
     "balanced": {
         "label": "平衡",
@@ -17,7 +17,7 @@ MODES = {
         "shift": 0,
         "skip_optional": False,
         "fit": "有基本體力，登頂看當天狀況",
-        "buffer": "用偏慢的估計來排時間",
+        "buffer": "以保守步程（P90）排定行程",
     },
     "bold": {
         "label": "進取",
@@ -25,7 +25,7 @@ MODES = {
         "shift": 20,
         "skip_optional": False,
         "fit": "熟這條路，而且天氣很穩",
-        "buffer": "比偏慢的估計少留一成，但不比一般時間更趕",
+        "buffer": "略為壓縮緩衝（保守步程的 90%，不低於一般步程）",
     },
 }
 
@@ -153,7 +153,7 @@ def build_candidate(
 
     feasible = not blocks
     if drop_optional and feasible:
-        notes.append("較保守的走法改成不登頂，時間和體力比較夠。")
+        notes.append("安全方案已調整為不登頂，保留較充裕的時間與體力。")
     return {
         "id": mode,
         "name": spec["label"],
@@ -180,7 +180,7 @@ def choose_three(
     safe = build_candidate(route, times, weather, "safe", start_overrides, force_safe_drop)
     if not safe["feasible"] and any(seg.get("optional") for seg in route["segments"]):
         revised = build_candidate(route, times, weather, "safe", start_overrides, True)
-        revised["notes"] = ["原本較保守的走法過不了時間或天氣，已改成不登頂再檢查一次。"] + revised["notes"]
+        revised["notes"] = ["原安全方案受限於時間或天候，已改為不登頂方案重新檢核。"] + revised["notes"]
         safe = revised
     balanced = build_candidate(route, times, weather, "balanced", start_overrides, False)
     bold = build_candidate(route, times, weather, "bold", start_overrides, False)

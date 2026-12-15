@@ -11,13 +11,13 @@ def next_question(brief: dict, route: dict | None) -> dict | None:
     if not brief.get("route_id") or route is None:
         return {
             "slot": "route_id",
-            "text": "你想走哪一條路線？先選路線，我才知道要查許可、山屋和海拔。",
+            "text": "這次打算走哪一條路線？",
             "options": _options_routes(),
         }
     if not brief.get("start_date"):
         return {
             "slot": "start_date",
-            "text": "哪一天出發？沒有日期就對不到天氣和許可。",
+            "text": "預計哪一天出發？（用來對應天氣預報與入園日期）",
             "input": "date",
         }
     if not brief.get("fitness"):
@@ -53,7 +53,7 @@ def next_question(brief: dict, route: dict | None) -> dict | None:
     if route["max_alt_m"] >= 3000 and brief.get("prior_ams") is None:
         return {
             "slot": "prior_ams",
-            "text": "隊伍裡有沒有人以前在高山暈過、頭痛或想吐？有的話爬法會不一樣，我不會當成沒有。",
+            "text": "隊伍中有人曾有高山症（頭痛、頭暈、噁心）病史嗎？",
             "options": [
                 {"id": "no", "label": "沒有"},
                 {"id": "yes", "label": "有"},

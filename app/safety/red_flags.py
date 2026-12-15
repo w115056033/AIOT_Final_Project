@@ -18,8 +18,8 @@ def evaluate(weather: dict, closed: bool, symptoms: list[str]) -> list[dict]:
             {
                 "code": "typhoon",
                 "severity": "critical",
-                "message": "颱風警報期間不進山。",
-                "action": "改期。其他條件再好也不能抵銷颱風。",
+                "message": "颱風警報期間禁止入山。",
+                "action": "請直接延期，待警報解除並確認步道開放後再評估。",
             }
         )
     if weather["heavy_rain"]:
@@ -27,8 +27,8 @@ def evaluate(weather: dict, closed: bool, symptoms: list[str]) -> list[dict]:
             {
                 "code": "heavy_rain",
                 "severity": "critical",
-                "message": "豪雨特報期間不進山。",
-                "action": "改期。等特報解除後再算一次。",
+                "message": "豪雨特報期間不宜入山。",
+                "action": "請延期，待特報解除後重新評估。",
             }
         )
     if closed:
@@ -36,8 +36,8 @@ def evaluate(weather: dict, closed: bool, symptoms: list[str]) -> list[dict]:
             {
                 "code": "closure",
                 "severity": "critical",
-                "message": "步道封閉或管制中。",
-                "action": "不能出發，或改走還沒封閉的路。封閉不是把風險加幾分就好。",
+                "message": "步道目前封閉或管制中。",
+                "action": "請改期或改走其他開放路線。",
             }
         )
     hit = [code for code in symptoms if code in SEVERE_SYMPTOMS]
@@ -48,7 +48,7 @@ def evaluate(weather: dict, closed: bool, symptoms: list[str]) -> list[dict]:
                 "code": "medical",
                 "severity": "critical",
                 "message": f"出現嚴重症狀：{names}。",
-                "action": "馬上停止往上並下山，打 119。這裡不會告訴你吃什麼藥。",
+                "action": "請立即停止上升、盡快下降高度並撥打 119（本系統不提供用藥劑量建議）。",
             }
         )
     return flags

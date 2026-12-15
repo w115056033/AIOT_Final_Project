@@ -71,8 +71,8 @@ def build_graph(route: dict, scenario: str, retrieved_at: str) -> dict:
         edge(rid, "affectedBy", hazard, valid_to=None, note="還沒有解除公告")
     else:
         opened = f"{rid}:hazard-open"
-        node(opened, "HazardEvent", "這份資料裡沒有封閉公告")
-        edge(rid, "affectedBy", opened, note="如果官方另有公告，以公告為準")
+        node(opened, "HazardEvent", "目前資料中無封閉公告")
+        edge(rid, "affectedBy", opened, note="最新開放與管制狀態請以國家公園官網當日公告為準")
 
     return {
         "route_id": rid,
@@ -91,7 +91,7 @@ def query_facts(graph: dict) -> list[dict]:
             facts.append(
                 {
                     "question": f"{target['name']}現在還有床位嗎？",
-                    "answer": "這裡只知道有這間山屋。有沒有床位要看你有沒有抽到，不能用舊資料猜。",
+                    "answer": "系統僅記錄山屋資訊，實際床位須以國家公園中籤結果為準。",
                 }
             )
         if edge["relation"] == "affectedBy":
@@ -99,14 +99,14 @@ def query_facts(graph: dict) -> list[dict]:
             facts.append(
                 {
                     "question": "這條路封閉解除了嗎？",
-                    "answer": target["name"] + "。沒有新的解除公告之前，不把它當成已經開了。",
+                    "answer": target["name"] + "。最新開放與管制狀態請以國家公園官網當日公告為準。",
                 }
             )
         if edge["relation"] == "waterAt":
             facts.append(
                 {
                     "question": "這個水源可靠嗎？",
-                    "answer": "官方和山友的說法都留著。" + (edge.get("note") or "沒有更新的紀錄。"),
+                    "answer": "以下並列官方資訊與近期山友回報：" + (edge.get("note") or "目前無更新紀錄。"),
                 }
             )
     return facts
