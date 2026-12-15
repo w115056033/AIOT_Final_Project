@@ -291,7 +291,7 @@ def read_sensors(
             "wearable": None,
             "alerts": _obs_alerts(obs),
             "note": (
-                f"資料取自中央氣象署{obs['station_name']}測站（{obs['dataset']}），"
+                f"資料取自中央氣象署{obs['station_name']}測站，"
                 "山區局部天候變化快速，實際行進仍請依現場狀況判斷。"
             ),
         }

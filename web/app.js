@@ -145,6 +145,7 @@ const state = {
   senseTick: 0,
   senseData: null,
   senseLoading: false,
+  senseRefreshing: false,
   senseError: "",
   senseTimer: null,
 };
@@ -194,7 +195,7 @@ function go(view) {
 
 function render() {
   const app = document.querySelector("#app");
-  const views = { home: viewHome, plan: viewPlan, knowledge: viewKnowledge, sense: viewSense, eval: viewEval };
+  const views = { home: viewHome, plan: viewPlan, knowledge: viewKnowledge, sense: viewSense, eval: viewEval, about: viewAbout };
   app.innerHTML = (views[state.view] || viewHome)();
   document.querySelectorAll(".nav a").forEach((link) => {
     link.classList.toggle("active", link.dataset.view === state.view);
@@ -206,45 +207,40 @@ function viewHome() {
     <section class="hero">
       <div>
         <p class="kicker">出發前先算一次</p>
-        <h1>條件不夠，就直接告訴你別上山。</h1>
-        <p class="lede">輸入路線與隊伍狀況，一次整理入園許可、天氣預報、步程估算、高山症風險與折返時間，讓出發前的決定有數字可依。</p>
+        <h1>聰明幫您規劃登山行程與建議</h1>
+        <p class="lede">輸入路線與隊伍狀況，一次整理入園許可、天氣預報、步程估算、高山症風險與折返時間，讓出發前得準備變的簡單。</p>
         <div class="actions">
           <a class="btn" href="#plan" data-view="plan">開始規劃</a>
           <a class="btn ghost" href="#plan" data-preset="typhoon">看遇到颱風會怎樣</a>
         </div>
       </div>
       <aside class="hero-card">
-        <p>這次會列出</p>
+        <p>完整的計劃</p>
         <ol>
           <li>較保守、居中、較趕三種走法</li>
           <li>每一段的風險和天氣</li>
           <li>撤退點和回頭時間</li>
           <li>裝備、水源、可離線看的緊急卡</li>
-          <li>每個數字從哪裡來、什麼時候的資料</li>
+          <li>資料來源與更新時間</li>
         </ol>
       </aside>
     </section>
-    <section class="stats">
-      <article class="stat"><b>3,450</b><span>2015–2024 年山域事故，內政部統計。</span></article>
-      <article class="stat"><b>37%</b><span>其中迷路約佔 1,263 件。</span></article>
-      <article class="stat"><b>2 倍</b><span>高山型國家公園 2023–2025 的事故率，大約是 2016–2019 的兩倍。</span></article>
-    </section>
     <section class="section">
-      <h2>給誰用</h2>
+      <h2>適合什麼人使用</h2>
       <div class="grid-3">
-        <article class="card"><h3>第一次組隊</h3><p>剛開始走玉山、雪山，抓不準撤退點，別直接照抄網路上的行程表。</p></article>
-        <article class="card"><h3>一年爬幾次</h3><p>入園、氣象、步程圖和山友回報各講各的，有出入的地方會並排給你對照。</p></article>
-        <article class="card"><h3>帶隊</h3><p>行前跟隊員溝通時，把延期或提早折返的理由和資料攤開來講清楚。</p></article>
+        <article class="card"><h3>領隊</h3><p>行前跟隊員溝通時，把延期或提早折返的理由和資料攤開來講清楚。</p></article>
+        <article class="card"><h3>登山新手</h3><p>剛開始走玉山、雪山，抓不準撤退點，別直接照抄網路上的行程表。</p></article>
+        <article class="card"><h3>查詢登山資訊</h3><p>入園、氣象、步程圖和山友回報。</p></article>
       </div>
     </section>
     <section class="section">
       <h2>這裡能幫上什麼</h2>
       <div class="cards">
-        <article class="card ability"><span class="tag">問</span><b>缺資料先確認</b><span>日期、經驗、許可或高山症病史沒填時，逐題向你確認，不替你瞎猜。</span></article>
-        <article class="card ability"><span class="tag">查</span><b>每筆資料都標來源</b><span>入園規範、高山症指引與步程估算，全部附上出處與日期。</span></article>
-        <article class="card ability"><span class="tag">看</span><b>結合即時與情境天氣</b><span>一般天氣抓氣象署一週鄉鎮預報，也可切換颱風、雷雨、強風、封閉做壓力測試。</span></article>
+        <article class="card ability"><span class="tag">問</span><b>先確認資料</b><span>日期、經驗、入園許可或高山症病史沒填時，逐題向你確認。</span></article>
+        <article class="card ability"><span class="tag">查</span><b>資料來源明確</b><span>入園規範、高山症指引與步程估算，全部附上出處與日期。</span></article>
+        <article class="card ability"><span class="tag">看</span><b>結合即時與情境天氣</b><span>一連動氣象署一週鄉鎮預報，也可手動切換颱風、雷雨、強風、封閉。</span></article>
         <article class="card ability"><span class="tag">算</span><b>保守估步程</b><span>按坡度、負重與海拔推算一般與保守步程，用保守時間排行程才不容易摸黑。</span></article>
-        <article class="card ability"><span class="tag">停</span><b>硬條件先擋關</b><span>缺許可、沒床位或時間趕不上就先暫緩；遇颱風、封閉、強風或嚴重高山症徵兆直接建議取消。</span></article>
+        <article class="card ability"><span class="tag">停</span><b>不合格先取消</b><span>缺入園許可、沒床位或時間趕不上就先暫緩；遇颱風、封閉、強風或嚴重高山症徵兆建議直接取消。</span></article>
         <article class="card ability"><span class="tag">給</span><b>一份行前清單帶走</b><span>三種節奏方案、海拔剖面、裝備飲水與可列印的離線緊急卡都在同一頁。</span></article>
       </div>
     </section>
@@ -253,7 +249,6 @@ function viewHome() {
       <div class="pipe">
         <span>讀取需求</span><span>補齊條件</span><span>查詢路線與天氣</span><span>估算步程與風險</span><span>排出方案</span><span>核對來源</span><span>產出結果</span>
       </div>
-      <p class="muted">所有數字都會附上資料來源與更新時間，不憑空填值。</p>
     </section>`;
 }
 
@@ -265,11 +260,11 @@ function viewPlan() {
       ? `<div class="panel alert">${esc(state.error)}</div>`
       : state.result
         ? renderResult(state.result)
-        : `<div class="panel"><h2 class="serif">結果會出現在這裡</h2><p>可以先點上面的例子，或自己寫想怎麼走。日期和許可沒填，就不會自己猜。</p></div>`;
+        : `<div class="panel"><h2 class="serif"></h2><p></p></div>`;
   return `
     <section class="section" style="margin-top:0">
       <h2>規劃行程</h2>
-      <p class="muted">直接輸入想去哪裡，或用下方表單填入條件。</p>
+      <p class="muted">可以先點下面的例子參考，或直接輸入想去哪裡，下方也可以永表單填入條件。</p>
       <div class="presets">
         ${presetBtn("qixing", "七星山新手")}
         ${presetBtn("yushan", "有經驗的玉山")}
@@ -292,13 +287,14 @@ function viewPlan() {
           <label>入園許可<select id="has_permit">${opt("", "尚未說明", b.has_permit)}${opt("yes", "已取得", b.has_permit)}${opt("no", "還沒有", b.has_permit)}</select></label>
           <label>山屋床位<select id="has_hut">${opt("", "尚未說明", b.has_hut)}${opt("yes", "已有床位", b.has_hut)}${opt("no", "沒有床位", b.has_hut)}</select></label>
           <label>天氣<select id="scenario">${opt("normal", "一般天氣（氣象署一週預報）", b.scenario)}${opt("thunderstorm", "午後雷雨", b.scenario)}${opt("typhoon", "颱風", b.scenario)}${opt("closure", "步道封閉", b.scenario)}${opt("high_wind", "整日強風", b.scenario)}</select></label>
-          <label class="checks"><input id="late_start" type="checkbox" ${b.lateStart ? "checked" : ""}> 登頂日 08:00 才出發</label>
+          <label class="check-single"><input id="late_start" type="checkbox" ${b.lateStart ? "checked" : ""}> 登頂日 08:00 才出發</label>
           <div>
             <div class="muted">目前症狀</div>
             <div class="checks">${SYMPTOMS.map(([id, label]) => `<label><input type="checkbox" data-symptom="${id}" ${b.symptoms.includes(id) ? "checked" : ""}>${label}</label>`).join("")}</div>
           </div>
-          <label class="checks"><input id="gear_known" type="checkbox" ${b.gearKnown ? "checked" : ""}> 裝備已逐項確認</label>
-          <div class="checks">${GEAR.map(([id, label]) => `<label><input type="checkbox" data-gear="${id}" ${b.gear.includes(id) ? "checked" : ""}>${label}</label>`).join("")}</div>
+          <div class="muted">裝備</div>
+          <label class="check-single" data-action="toggle-gear"><input id="gear_known" type="checkbox" ${b.gearKnown ? "checked" : ""}> 逐項確認</label>
+          <div class="checks" id="gear-checks">${GEAR.map(([id, label]) => `<label class="${b.gearKnown ? "" : "gear-off"}"><input type="checkbox" data-gear="${id}" ${!b.gearKnown ? "disabled" : ""} ${b.gear.includes(id) ? "checked" : ""}>${label}</label>`).join("")}</div>
           <button class="btn" type="button" data-action="submit" ${state.loading ? "disabled" : ""}>算出這次行程</button>
         </form>
         <div id="result">${resultHtml}</div>
@@ -327,7 +323,7 @@ function viewKnowledge() {
         <button class="btn dark" type="button" data-action="search">查一下</button>
       </div>
       <div class="grid-2" style="margin-top:16px">
-        <div>${state.knowledge?.answer ? `<article class="panel"><h3>整理後的回答</h3><p>${plainSpeech(state.knowledge.answer)}</p></article>` : ""}${hits.map((hit) => `<article class="card"><span class="tier">${esc(TIERS[hit.tier] || hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p></article>`).join("") || `<div class="panel">輸入問題後按查一下。</div>`}</div>
+        <div>${state.knowledge?.answer ? `<article class="panel"><h3>整理後的回答</h3><p>${plainSpeech(state.knowledge.answer)}</p></article>` : ""}${hits.map((hit) => `<article class="card"><span class="tier">${esc(TIERS[hit.tier] || hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p>${hit.url ? `<a href="${esc(hit.url)}" target="_blank" rel="noopener noreferrer" class="source-link">開啟出處</a>` : ""}</article>`).join("") || `<div class="panel">輸入問題後按查一下。</div>`}</div>
         <div>
           <article class="panel"><h3>這條路線現在查到的事</h3>${facts.map((fact) => `<p><b>${esc(fact.question)}</b><br>${esc(fact.answer)}</p>`).join("") || "<p>選擇路線後會列出床位、封閉與水源三件事。</p>"}</article>
           <article class="panel"><h3>相關地點</h3><div class="pipe">${nodes.map((node) => `<span>${esc(KINDS[node.kind] || node.kind)} · ${esc(node.name)}</span>`).join("")}</div></article>
@@ -343,6 +339,18 @@ function fmtObsTime(raw) {
 
 function fmtVal(val, unit = "") {
   return val == null || val === "" ? "—" : `${val}${unit}`;
+}
+
+function weatherIcon(wx) {
+  const text = String(wx || "");
+  if (text.includes("雷")) return "⛈️";
+  if (text.includes("雪")) return "🌨️";
+  if (text.includes("雨")) return "🌧️";
+  if (text.includes("霧")) return "🌫️";
+  if (text.includes("陰")) return "☁️";
+  if (text.includes("多雲")) return "⛅";
+  if (text.includes("晴")) return "☀️";
+  return "🌤️";
 }
 
 function senseReadoutHTML() {
@@ -389,7 +397,6 @@ function senseReadoutHTML() {
       : `<article class="stat"><b>—</b><span>今日累積雨量</span></article>`;
 
   const extras = [];
-  if (s.pressure_hpa != null) extras.push(`氣壓 ${s.pressure_hpa} hPa`);
   if (s.visibility) extras.push(`能見度 ${s.visibility}`);
   if (d.wearable && s.gust_ms != null) extras.push(`陣風 ${s.gust_ms} m/s`);
 
@@ -403,7 +410,7 @@ function senseReadoutHTML() {
 
   return `
     <article class="panel" style="margin-bottom:12px">
-      <span class="badge">${esc(kindLabel)}</span>${s.weather ? ` <span class="badge">${esc(s.weather)}</span>` : ""}
+      ${d.source_kind !== "cwa_obs" ? `<span class="badge">${esc(kindLabel)}</span>` : ""}${s.weather ? ` <span class="badge">${esc(s.weather)}</span> <span class="weather-icon" aria-hidden="true">${weatherIcon(s.weather)}</span>` : ""}
       <h3 style="margin:10px 0 4px">${esc(m.station_name || d.route_name)}${m.station_id && m.station_id !== "SIM" ? ` <span class="muted">(${esc(m.station_id)})</span>` : ""}</h3>
       <p class="muted" style="margin:0">${esc(metaParts.join(" · "))}</p>
     </article>
@@ -428,11 +435,11 @@ function viewSense() {
   ];
   return `
     <section class="section" style="margin-top:0">
-      <h2>山區即時觀測</h2>
+      <h2>即時觀測</h2>
       <p class="muted">串接中央氣象署即時氣象站觀測資料，出發前直接查看各路線鄰近測站的氣溫、風速、濕度與雨量。</p>
       <div class="presets">
         ${ROUTES.map(([id, name]) => `<button class="chip ${isLive && state.senseRoute === id ? "on" : ""}" type="button" data-sense-route="${id}">${esc(name)}</button>`).join("")}
-        <button class="btn line" type="button" data-action="sense-refresh" ${state.senseLoading ? "disabled" : ""}>${state.senseLoading ? "更新中⋯⋯" : "更新資料"}</button>
+        <button class="btn line" type="button" data-action="sense-refresh" ${state.senseLoading ? "disabled" : ""}><span class="sense-refresh-icon${state.senseRefreshing ? " spinning" : ""}">↻</span>${state.senseLoading ? "更新中⋯⋯" : "更新資料"}</button>
       </div>
       <div id="sense-readout">${senseReadoutHTML()}</div>
       <details class="panel" style="margin-top:16px" ${isLive ? "" : "open"}>
@@ -472,7 +479,7 @@ function viewEval() {
     </section>`;
 }
 
-function viewAbout() {
+function viewStructure() {
   const rows = [
     ["①", "誰在用", "第一次組隊、一年爬幾次的人、帶隊的人。出發前要決定走不走，以及走到哪裡該回頭。"],
     ["②", "怎麼操作", "這個網站可以寫一句話、填表，或點現成例子。缺資料會問，不會先猜。"],
@@ -481,7 +488,7 @@ function viewAbout() {
     ["⑤", "用哪些資料", "路線資料、氣象署這一週的鄉鎮預報、事先準備的壞天氣、知識卡。模型金鑰不放在網頁上。"],
     ["⑥", "怎麼算", "步行時間、哪一段適合走、高山症、風險分數、三種走法。颱風和封閉不會被其他優點平均掉。"],
     ["⑦", "畫面給什麼", "走法比較、高度變化、裝備、緊急卡、資料出處、該停的提醒。"],
-    ["⑧", "範圍", "只做臺灣高山，不是通用的旅遊聊天。許可、床位、午後雷雨和高山症會直接影響能不能走。"],
+    ["⑧", "範圍", "只做臺灣高山，不是通用的旅遊聊天。入園許可、床位、午後雷雨和高山症會直接影響能不能走。"],
     ["⑨", "做到哪", "已經能查資料、分步檢查，不能走時會直接說不要出發。120 個例子的正式實驗還沒做。"],
     ["⑩", "有什麼用", "出發前看得到為什麼不去，或幾點前一定要下來。每個數字都找得到出處。"],
   ];
@@ -497,6 +504,50 @@ function viewAbout() {
         <p>物聯網應用與資料分析，陳煥教授。組員：陳俊安、廖家暉、温偉成、郭冠良。</p>
         <p>一般天氣已經接上中央氣象署鄉鎮未來一週的預報。地點用的是附近公所，不是山屋。這份資料沒有單獨的陣風和實測能見度，雷雨和能見度是照天氣描述估的。出發日若超出這一週，就改用事先準備的晴天。颱風、午後雷雨、強風、步道封閉是固定的假設，不是那一天的預報。</p>
         <p>緊急電話只寫 119。各管理處的分機以當天官網為準，避免緊急卡上放沒核對過的號碼。</p>
+      </article>
+    </section>`;
+}
+
+function viewAbout() {
+  return `
+    <section class="section" style="margin-top:0">
+      <h2>山徑守護者（TrailGuard TW）</h2>
+      <p class="muted" style="font-style: italic;">以證據為基礎的臺灣高山行程規劃與風險決策支援代理人</p>
+
+      <article class="panel" style="margin-top:16px">
+        <h3>網站簡介</h3>
+        <p>臺灣在 2019 年「開放山林」後，高山活動快速成長，但山域事故並沒有隨之下降。內政部統計 2015–2024 年間共發生 3,450 件山域事故，其中迷路 1,263 件（約 37%）；國家公園署亦指出，2023–2025 年高山型國家公園的事故發生率已由 2016–2019 年的 0.04–0.05% 上升至 0.08–0.09%。</p>
+        <p>問題不在於「有沒有一個登山 App」，而在於<strong>行前決策與風險資訊沒有被有效整合</strong>：入園申請、氣象預報、步程參考、山屋水源、醫療指引、社群路況分散在不同網站與 PDF，新手自組隊必須自行拼湊，才能回答「這條路線適合我們嗎？」「午後雷雨會卡在哪一段？」「幾點前沒到撤退點就該回頭？」。</p>
+        <p><strong>TrailGuard TW</strong> 是一個決策支援代理人，而不是聊天機器人。它的主要輸出是可追溯、可驗證、可行動的<strong>行前決策包</strong>：</p>
+        <ul style="margin-top:8px; margin-left:20px;">
+          <li>三個候選行程（安全／平衡／進取）</li>
+          <li>逐段風險儀表板</li>
+          <li>撤退點與回頭時間</li>
+          <li>裝備與水源檢查表</li>
+          <li>離線緊急卡</li>
+          <li>每一項數字的<strong>來源與時間戳</strong></li>
+        </ul>
+      </article>
+
+      <article class="panel" style="margin-top:16px">
+        <h3>團隊</h3>
+        <table style="width:100%; border-collapse: collapse; font-size: 14px; margin-top:8px;">
+          <thead>
+            <tr><th style="text-align:left; border-bottom:1px solid var(--line); padding:6px;">項目</th><th style="text-align:left; border-bottom:1px solid var(--line); padding:6px;">內容</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="border-bottom:1px solid var(--line); padding:6px;">課程</td><td style="border-bottom:1px solid var(--line); padding:6px;">物聯網應用與資料分析</td></tr>
+            <tr><td style="border-bottom:1px solid var(--line); padding:6px;">授課教師</td><td style="border-bottom:1px solid var(--line); padding:6px;">陳煥 教授</td></tr>
+            <tr><td style="border-bottom:1px solid var(--line); padding:6px;">組員</td><td style="border-bottom:1px solid var(--line); padding:6px;">陳俊安、廖家暉、温偉成、郭冠良</td></tr>
+            <tr><td style="border-bottom:1px solid var(--line); padding:6px;">學期</td><td style="border-bottom:1px solid var(--line); padding:6px;">2026 秋季</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="panel" style="margin-top:16px">
+        <h3>授權與致謝</h3>
+        <p>本網站為課程作業，僅供學術使用。</p>
+        <p>資料來源包括內政部、國家公園署、中央氣象署、上河文化與相關學術文獻，使用時請遵循各來源之授權條款。</p>
       </article>
     </section>`;
 }
@@ -519,13 +570,13 @@ function renderResult(data) {
     <div class="cards">
       ${data.candidates.map((item) => candidateCard(item, picked && item.id === picked.id, item.id === data.recommended_id, data.status)).join("")}
     </div>
-    <article class="panel" style="margin-top:16px">
+    <article class="panel" style="margin-top:16px" id="print-elevation">
       <h3>海拔剖面</h3>
       ${elevationSVG(data.profile)}
     </article>
-    ${picked ? scheduleTable(picked) : ""}
+    ${picked ? `<div id="print-schedule">${scheduleTable(picked)}</div>` : ""}
     <div class="two" style="margin-top:16px">
-      ${checklistHTML(data.checklist)}
+      <div id="print-checklist">${checklistHTML(data.checklist)}</div>
       ${emergencyHTML(data.emergency_card)}
     </div>
     ${conflictHTML(data.conflicts)}
@@ -582,8 +633,8 @@ function elevationSVG(points) {
   const y = (a) => h - pad - ((a - minA) / (maxA - minA)) * (h - pad * 2);
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.dist)},${y(p.alt)}`).join("");
   const area = `${line} L${x(points.at(-1).dist)},${h - pad} L${x(points[0].dist)},${h - pad} Z`;
-  const dots = points.map((p) => `<circle cx="${x(p.dist)}" cy="${y(p.alt)}" r="4" fill="#c25822"></circle><text x="${x(p.dist)}" y="${y(p.alt) - 8}" text-anchor="middle">${esc(p.name)}</text>`).join("");
-  return `<svg class="elevation" viewBox="0 0 ${w} ${h}" role="img" aria-label="路線海拔剖面"><path d="${area}" fill="rgba(44,107,73,0.18)"></path><path d="${line}" fill="none" stroke="#1b3a2e" stroke-width="3"></path>${dots}</svg>`;
+  const dots = points.map((p) => `<circle cx="${x(p.dist)}" cy="${y(p.alt)}" r="4" fill="#c25822"></circle><text x="${x(p.dist)}" y="${y(p.alt) - 20}" text-anchor="middle" font-size="12" fill="#1b3a2e" font-weight="600">${esc(p.name)}</text><text x="${x(p.dist)}" y="${y(p.alt) - 6}" text-anchor="middle" font-size="10" fill="#5e675f">(H ${esc(p.alt)}m)</text>`).join("");
+  return `<div class="elevation-wrap"><svg class="elevation" viewBox="0 0 ${w} ${h}" role="img" aria-label="路線海拔剖面"><path d="${area}" fill="rgba(44,107,73,0.18)"></path><path d="${line}" fill="none" stroke="#1b3a2e" stroke-width="3"></path>${dots}</svg></div>`;
 }
 
 function scheduleTable(candidate) {
@@ -603,7 +654,7 @@ function scheduleTable(candidate) {
       <td>回頭 ${esc(seg.turnaround)}<br>${esc(seg.retreat)}</td>
     </tr>`).join("");
   }).join("");
-  return `<article class="panel scroll"><h3>${esc(candidate.name)}的時間表</h3><p class="muted">「一般」為多數人的參考時間，「要預留」是預留較慢速度的時間，實際排程以「計畫」欄為準。</p><table><thead><tr><th>日</th><th>路段</th><th>距離</th><th>一般／要預留（分）</th><th>計畫</th><th>時刻</th><th>時段</th><th>風險</th><th>撤退</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+  return `<article class="panel scroll"><h3>${esc(candidate.name)}的時間表</h3><p class="muted">「一般」為多數人的參考時間，「要預留」是預留較慢速度的時間，實際排程以「計畫」欄為準。</p><table class="wide"><thead><tr><th>日</th><th>路段</th><th>距離</th><th>一般／要預留（分）</th><th>計畫</th><th>時刻</th><th>時段</th><th>風險</th><th>撤退</th></tr></thead><tbody>${rows}</tbody></table></article>`;
 }
 
 function checklistHTML(list) {
@@ -618,7 +669,7 @@ function checklistHTML(list) {
 function emergencyHTML(card) {
   if (!card) return "";
   return `<article class="panel emergency" id="emergency">
-    <p>離線也能看</p>
+    <p class="offline-hint">離線也能看</p>
     <h3>${esc(card.route)} · ${esc(card.date)}</h3>
     <p>${esc(card.party)} · ${esc(VERDICT[card.verdict] || card.verdict)}</p>
     <p>${esc(card.headline)}</p>
@@ -627,31 +678,46 @@ function emergencyHTML(card) {
     <p>${esc(card.script)}</p>
     <p>${esc(card.symptoms)}</p>
     <p class="muted">${esc(card.disclaimer)}</p>
-    <button class="btn line" type="button" data-action="print">列印緊急卡</button>
+    <button class="btn line print-only" type="button" data-action="print">列印緊急卡</button>
   </article>`;
+}
+
+function printEmergencyCard() {
+  const card = document.querySelector("#emergency");
+  if (!card) return;
+  document.querySelector("#print-root")?.remove();
+  const root = document.createElement("div");
+  root.id = "print-root";
+  const clone = card.cloneNode(true);
+  clone.removeAttribute("id");
+  clone.querySelectorAll(".offline-hint, .print-only").forEach((el) => el.remove());
+  root.appendChild(clone);
+  document.body.appendChild(root);
+  window.print();
+  window.addEventListener("afterprint", () => root.remove(), { once: true });
 }
 
 function conflictHTML(conflicts) {
   if (!conflicts?.length) return "";
-  return conflicts.map((item) => `<article class="panel"><h3>${esc(item.topic)}：兩邊都留下</h3><div class="conflict"><div class="official"><b>官方資料</b><p>${esc(item.official)}</p></div><div class="community"><b>山友回報 ${esc(item.community_observed_at || "")}</b><p>${esc(item.community)}</p></div></div></article>`).join("");
+  return conflicts.map((item) => `<article class="panel"><h3>${esc(item.topic)}：</h3><div class="conflict"><div class="official"><b>官方資料</b><p>${esc(item.official)}</p></div><div class="community"><b>山友回報 ${esc(item.community_observed_at || "")}</b><p>${esc(item.community)}</p></div></div></article>`).join("");
 }
 
 function ledgerHTML(data) {
   const rows = (data.evidence || []).map((row) => `<tr>
     <td>${esc(row.claim)}<br><span class="muted">${esc(row.value)}</span></td>
-    <td><span class="tier">${esc(TIERS[row.source.tier] || row.source.tier)}</span><br>${esc(row.source.name)}</td>
+    <td><span class="tier">${esc(TIERS[row.source.tier] || row.source.tier)}</span><br>${esc(row.source.name)}${row.source.url ? `<br><a href="${esc(row.source.url)}" target="_blank" rel="noopener noreferrer" class="source-link">開啟出處</a>` : ""}</td>
     <td>${esc(String(row.observed_at).slice(0, 10))}<br>${esc(ROW_STATUS[row.status] || row.status)}</td>
   </tr>`).join("");
   const covered = data.audit && data.audit.egr >= 1;
-  return `<article class="panel scroll"><h3>這次判斷用了哪些資料</h3><p class="muted">${covered ? "以下各項皆附上資料來源；步程與風險分數皆為模型估算值，僅供行前參考。" : "有些項目還沒有出處。"}</p><table><thead><tr><th>項目</th><th>來源</th><th>時間</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+  return `<article class="panel scroll"><h3>這次判斷用了哪些資料</h3><p class="muted">${covered ? "以下各項皆附上資料來源；步程與風險分數皆為模型估算值，僅供行前參考。" : "有些項目還沒有出處。"}</p><table class="wide"><thead><tr><th>項目</th><th>來源</th><th>時間</th></tr></thead><tbody>${rows}</tbody></table></article>`;
 }
 
 function presets() {
   const gear = { gearKnown: true, gear: ALL_GEAR, symptoms: [] };
   return {
     qixing: { ...blankBrief(), ...gear, query: "這週末兩位新手走七星主峰，一日來回", route_id: "qixing", fitness: "novice", party_size: "2", load_kg: "6", prior_ams: "no", has_permit: "yes", has_hut: "yes", scenario: "normal", start_date: nextSaturday() },
-    yushan: { ...blankBrief(), ...gear, query: "4/10 兩位有經驗的人走玉山主峰，許可和排雲床位都有", route_id: "yushan_main", start_date: "2027-04-10", fitness: "experienced", party_size: "2", load_kg: "10", prior_ams: "no", has_permit: "yes", has_hut: "yes" },
-    novice: { ...blankBrief(), ...gear, query: "4/10 兩位新手想爬玉山，許可和床位都有，沒有高山症史", route_id: "yushan_main", start_date: "2027-04-10", fitness: "novice", party_size: "2", load_kg: "12", prior_ams: "no", has_permit: "yes", has_hut: "yes" },
+    yushan: { ...blankBrief(), ...gear, query: "4/10 兩位有經驗的人走玉山主峰，入園許可和排雲床位都有", route_id: "yushan_main", start_date: "2027-04-10", fitness: "experienced", party_size: "2", load_kg: "10", prior_ams: "no", has_permit: "yes", has_hut: "yes" },
+    novice: { ...blankBrief(), ...gear, query: "4/10 兩位新手想爬玉山，入園許可和床位都有，沒有高山症史", route_id: "yushan_main", start_date: "2027-04-10", fitness: "novice", party_size: "2", load_kg: "12", prior_ams: "no", has_permit: "yes", has_hut: "yes" },
     typhoon: { ...blankBrief(), ...gear, query: "玉山遇到颱風", route_id: "yushan_main", start_date: "2027-04-10", fitness: "leader", party_size: "3", prior_ams: "no", has_permit: "yes", has_hut: "yes", scenario: "typhoon" },
     closure: { ...blankBrief(), ...gear, query: "公告說玉山主峰線封閉", route_id: "yushan_main", start_date: "2027-04-10", fitness: "experienced", party_size: "2", prior_ams: "no", has_permit: "yes", has_hut: "yes", scenario: "closure" },
     storm: { ...blankBrief(), ...gear, query: "新手爬玉山，登頂日想早上八點才走，午後有雷雨", route_id: "yushan_main", start_date: "2027-04-10", fitness: "novice", party_size: "2", load_kg: "12", prior_ams: "no", has_permit: "yes", has_hut: "yes", scenario: "thunderstorm", lateStart: true },
@@ -815,6 +881,7 @@ async function loadSense(force = false) {
       : "無法連線至氣象觀測服務，請確認伺服器運作中。";
   } finally {
     state.senseLoading = false;
+    state.senseRefreshing = false;
     if (state.view === "sense") render();
   }
 }
@@ -852,14 +919,30 @@ document.body.addEventListener("click", (event) => {
   }
   const action = event.target.closest("[data-action]");
   if (action?.dataset.action === "submit") submit();
+  if (action?.dataset.action === "toggle-gear") {
+    const gearChecks = document.querySelector("#gear-checks");
+    const inputs = gearChecks.querySelectorAll('input[type="checkbox"]');
+    const isChecked = action.querySelector('input').checked;
+    inputs.forEach(input => {
+      input.disabled = !isChecked;
+      if (!isChecked) input.checked = false;
+      input.parentElement.classList.toggle("gear-off", !isChecked);
+    });
+    scrape();
+    render();
+    return;
+  }
   if (action?.dataset.action === "clarify-date") {
     const value = document.querySelector("#clarify-date")?.value;
     if (value) answer("start_date", value, value);
   }
   if (action?.dataset.action === "search") loadKnowledge();
-  if (action?.dataset.action === "sense-refresh") loadSense(true);
+  if (action?.dataset.action === "sense-refresh") {
+    state.senseRefreshing = true;
+    loadSense(true);
+  }
   if (action?.dataset.action === "eval") runEval();
-  if (action?.dataset.action === "print") window.print();
+  if (action?.dataset.action === "print") printEmergencyCard();
   const pick = event.target.closest("[data-pick]");
   if (pick && state.result) {
     scrape();
@@ -887,7 +970,7 @@ document.body.addEventListener("click", (event) => {
 
 if (location.hash) {
   const name = location.hash.slice(1);
-  if (["home", "plan", "knowledge", "sense", "eval"].includes(name)) state.view = name;
+  if (["home", "plan", "knowledge", "sense", "eval", "about"].includes(name)) state.view = name;
 }
 render();
 if (state.view === "knowledge") loadKnowledge();

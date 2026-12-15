@@ -4,6 +4,13 @@
 
 > An Evidence-Grounded Domain Data Agent for High-Mountain Trip Planning and Risk Decision Support in Taiwan
 
+| 項目 | 內容 |
+|---|---|
+| 線上網站（Render） | <https://aiot-final-project.onrender.com/> |
+| 備用靜態版（GitHub Pages） | <https://w115056033.github.io/AIOT_Final_Project/> |
+| 課程 | 物聯網應用與資料分析・2026 秋季期末專題 |
+| 狀態 | 已完成 |
+
 ---
 
 ## 1. 專案簡介
@@ -12,14 +19,22 @@
 
 問題不在於「有沒有一個登山 App」，而在於**行前決策與風險資訊沒有被有效整合**：入園申請、氣象預報、步程參考、山屋水源、醫療指引、社群路況分散在不同網站與 PDF，新手自組隊必須自行拼湊，才能回答「這條路線適合我們嗎？」「午後雷雨會卡在哪一段？」「幾點前沒到撤退點就該回頭？」。
 
-**TrailGuard TW** 是一個決策支援代理人，而不是聊天機器人。它的主要輸出是可追溯、可驗證、可行動的**行前決策包**：
+**TrailGuard TW** 是一個決策支援代理人，而不是聊天機器人。它的主要輸出是可追溯、可驗證、可行動的**行前決策包**。
 
-- 三個候選行程（安全／平衡／進取）
-- 逐段風險儀表板
-- 撤退點與回頭時間
-- 裝備與水源檢查表
-- 離線緊急卡
-- 每一項數字的**來源與時間戳**
+### 已實作功能
+
+- **行程規劃**：依路線、日期、人數、經驗、負重與既往高山症史，產生安全／平衡／進取三個候選行程。
+- **風險與撤退**：逐段風險儀表板、撤退點、回頭時間與紅旗判定（颱風、封閉、嚴重症狀直接 NO-GO）。
+- **時間與地形**：逐日時間表與海拔剖面圖。
+- **裝備與水源**：可逐項勾選的裝備與飲水檢查表。
+- **緊急卡**：可列印的離線緊急聯絡卡，保留卡片外框樣式。
+- **證據帳（Evidence Ledger）**：每一項數值附來源、時間戳與可信度。
+- **知識頁**：12 張領域知識卡，支援關鍵字檢索與混合式 RAG。
+- **山區即時觀測**：串接中央氣象署即時測站，另有強風、大雨、低血氧模擬情境與「更新資料」功能。
+- **跨裝置介面**：電腦、平板與手機自適應；手機版具備導覽列橫向捲動、統計卡 2 欄、表格與海拔剖面可左右滑動，並支援 iPhone 安全區域。
+- **關於我們**：專案簡介、團隊與授權致謝。
+
+目前收錄 7 條路線：玉山主峰線、雪山主峰線、嘉明湖線、奇萊南華線、合歡東峰、七星主峰、北大武線。
 
 ### 核心設計原則
 
@@ -40,7 +55,7 @@
 | 課程 | 物聯網應用與資料分析 |
 | 授課教師 | 陳煥 教授 |
 | 組員 | 陳俊安、廖家暉、温偉成、郭冠良 |
-| 學期 | 2026 秋季（week8 提案） |
+| 學期 | 2026 秋季（期末成果） |
 
 ---
 
@@ -48,153 +63,196 @@
 
 ```text
 .
-├─ README.md                     # 本文件
-├─ DESIGN.md                     # 系統設計與交接文件
-├─ app/                          # 規劃 API、分析引擎、紅旗與證據帳
-├─ web/                          # 行前規劃台（網站）
-├─ data/                         # 路線、天氣情境、知識卡快照
-├─ scripts/                      # ingest、build_kg、eval
-├─ tests/                        # 引擎自測
-├─ Proposal/                     # 提案交付物
-│  ├─ Proposal_Document.md       # 提案文件來源（Markdown）
-│  ├─ Proposal_Document.docx     # 提案文件交付版
-│  ├─ Proposal_PPT.pptx          # 提案簡報
-│  └─ Proposal_PPT Video.mp4     # 提案簡報錄影
+├─ README.md
+├─ DESIGN.md                     # 設計階段的系統設計文件
+├─ requirements.txt
+├─ .env.example
+├─ app/                          # FastAPI 後端與分析引擎
+│  ├─ main.py                    # 網站與 API 入口
+│  ├─ static_api.py              # GitHub Pages 靜態版用的引擎轉接層
+│  ├─ schemas.py                 # Pydantic 請求／回應模型
+│  ├─ data_store.py              # 資料快照讀取
+│  ├─ nlu.py                     # 自然語言槽位擷取
+│  ├─ llm.py                     # 選用的 LLM 摘要
+│  ├─ api/routes.py              # /api/* 端點
+│  ├─ orchestrator/              # planner.py、policy.py
+│  ├─ tools/                     # ams、cwa、hiking_time、optimizer、risk、weather
+│  ├─ knowledge/                 # kg.py、rag.py
+│  ├─ evidence/                  # ledger.py、audit.py
+│  ├─ safety/red_flags.py
+│  ├─ iot/sensors.py             # 即時測站與模擬情境
+│  ├─ eval/runner.py             # 10 組原型自測
+│  └─ prompts/system.md
+├─ web/                          # 前端 SPA
+│  ├─ index.html
+│  ├─ app.js
+│  └─ styles.css
+├─ data/
+│  ├─ routes.yaml                # 7 條路線
+│  ├─ weather.yaml               # 天氣情境快照
+│  ├─ knowledge.yaml             # 12 張知識卡
+│  ├─ cwa_live.json              # 中央氣象署預報快取
+│  └─ cwa_obs.json               # 中央氣象署測站觀測快取
+├─ scripts/
+│  ├─ ingest.py                  # 產生 data/processed/catalog.json
+│  ├─ build_kg.py                # 產生 data/kg/graph.json
+│  ├─ eval.py                    # 執行原型自測，輸出 results/eval.json
+│  └─ build_pages.py             # 打包 GitHub Pages 靜態版
+├─ tests/test_engine.py          # 7 項引擎測試
+├─ .github/workflows/
+│  ├─ pages.yml                  # GitHub Pages 建置與部署
+│  └─ cwa.yml                    # 定期更新氣象快取
+├─ Proposal/                     # 提案文件、簡報與錄影
 ├─ ProjectSpec/                  # 課程規範與參考資料
-│  ├─ 期末專題 .md
-│  ├─ Part 3 課程專題說明 .md
-│  ├─ 期末專題提案作業規範.md
-│  └─ FBC13FDF-33F3-4A4C-A561-68FE986D6E60.png
-└─ assets/
-   ├─ build_figures.py           # 產生所有圖表
-   ├─ build_docx.py              # Markdown/內容 → DOCX
-   ├─ build_pptx.py              # 內容 → PPTX（原生圖形）
-   ├─ extract_toc_pages.py       # 產生 DOCX 目錄頁碼對照
-   ├─ fig_cover.png
-   ├─ fig_architecture.png
-   ├─ fig_flowchart.png
-   ├─ fig_risk_matrix.png
-   ├─ fig_gantt.png
-   ├─ fig_flowchart_crop.png
-   ├─ toc_pages.json             # DOCX 目錄頁碼對照
-   └─ _archive/                  # 一次性維護腳本（已執行完畢，不需重跑）
+├─ FinalReport/                  # 期末成果報告
+└─ assets/                       # 提案文件用的圖表與產生腳本
 ```
 
 ---
 
-## 4. Installation
+## 4. 安裝與啟動
 
-文件產生流程只需要 Python 與中文字型，不需要 GPU、不需要 API key。
+### 需求
+
+- Python 3.11+
+- 需要即時氣象資料時，向 [中央氣象署開放資料平臺](https://opendata.cwa.gov.tw/) 申請免費 `CWA_API_KEY`
+
+### 本機啟動
 
 ```bash
-# Python 3.11+
+git clone git@github.com:w115056033/AIOT_Final_Project.git
+cd AIOT_Final_Project
+
 python -m venv .venv
-.venv\Scripts\activate            # Windows
-pip install python-docx python-pptx matplotlib pymupdf pillow
-```
+source .venv/bin/activate          # macOS / Linux
+# .venv\Scripts\activate           # Windows
 
-- 圖表使用 **Microsoft JhengHei**（微軟正黑體）；非 Windows 環境請改 `assets/build_figures.py` 內的字型設定。
-- `assets/build_docx.py`、`assets/build_pptx.py` 與 `assets/extract_toc_pages.py` 內的 `BASE` 目前是硬編碼的 Windows 絕對路徑，換環境執行前請先改成實際的專案路徑（輸入的 `Proposal_Document.md` 位於 `Proposal/`）。
-- 若要將 DOCX／PPTX 轉為 PDF 檢查版面，需安裝 **LibreOffice**（`soffice`）。
-
----
-
-## 5. How to Run
-
-於專案根目錄執行：
-
-```bash
-# 1) 產生圖表
-python assets/build_figures.py
-
-# 2) 產生 DOCX（Proposal/Proposal_Document.docx）
-python assets/build_docx.py
-
-# 3) 產生 PPTX（Proposal/Proposal_PPT.pptx）
-python assets/build_pptx.py
-
-# 4) 產生 DOCX 目錄頁碼對照（Proposal_Document.pdf → assets/toc_pages.json）
-python assets/extract_toc_pages.py
-
-# 5) 轉 PDF 檢查版面
-soffice --headless --convert-to pdf --outdir Proposal Proposal/Proposal_Document.docx Proposal/Proposal_PPT.pptx
-```
-
-> LibreOffice 的 `--convert-to` 會在程序結束後才寫入 PDF，批次轉檔時請確認 PDF 的修改時間已更新，再進行畫面檢查。
-
-### 啟動規劃台（網站）
-
-在專案根目錄：
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate            # Windows
 pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+瀏覽器開啟 <http://127.0.0.1:8000>。
+
+### 環境變數
+
+複製範例檔後填入金鑰：
+
+```bash
+cp .env.example .env
+```
+
+| 變數 | 用途 | 是否必要 |
+|---|---|---|
+| `CWA_API_KEY` | 抓取中央氣象署即時測站與鄉鎮預報 | 選填；沒有金鑰時改用快取或情境快照 |
+| `LLM_API_KEY` | 產生行前重點摘要（Google AI Studio 或 Groq） | 選填；沒有金鑰時只輸出計算結果 |
+| `LLM_MODEL` / `LLM_BASE_URL` | 自訂 LLM 模型與端點 | 選填 |
+
+`.env` 只在本機讀取，金鑰不會寫進前端頁面。
+
+### 資料快照（選填）
+
+`data/` 已包含可直接使用的快照；若修改 `routes.yaml` 等來源，再重新產生：
+
+```bash
 python scripts/ingest.py
 python scripts/build_kg.py
-python -m uvicorn app.main:app --port 8000
 ```
 
-瀏覽器打開 `http://127.0.0.1:8000`。已部署的同一套網站：<https://babyish23.github.io/AIOT_Final_Project/>。把氣象署金鑰放在 `.env` 的 `CWA_API_KEY`，晴穩就會讀鄉鎮未來一週預報；金鑰不會寫進頁面。颱風、雷雨、強風、封閉仍是可重現的情境快照。GitHub Pages 版在瀏覽器裡跑同一支 Python 引擎，第一次開啟要多等十幾秒，晴穩用的是部署時抓下的預報。
-
-```bash
-python -m unittest tests.test_engine
-python scripts/eval.py
-```
-
-`scripts/eval.py` 寫出的是 10 則原型自測，用來確認紅旗不會被說成可以出發。這不是 `DESIGN.md` §11 的 120 案例正式實驗。
-
 ---
 
-## 6. Demo 腳本（提案版）
+## 5. 部署
 
-提案階段的示範流程以「決策包」為主，對應 `DESIGN.md` §3.4 的狀態機：
+### 正式網站：Render
 
-1. **輸入行程簡報**：路線、日期、人數、經驗等級、既往高山症史。
-2. **缺槽追問**：缺少的日期或經驗等級會被追問，而不是被猜測。
-3. **工具呼叫**：步程估計 → 天氣窗格 → 高山症風險 → 路線風險分解 → 行程最佳化。
-4. **產生三個候選**：安全／平衡／進取，並列出各自的風險、登頂機率與時間緩衝。
-5. **紅旗檢查**：若命中颱風、封閉或嚴重症狀，直接輸出 NO-GO 並說明理由。
-6. **輸出決策包**：逐段儀表板、撤退點與回頭時間、裝備與水源清單、離線緊急卡、Evidence Ledger。
-
----
-
-## 7. 評估設計（目標值）
-
-| 指標 | 定義 | 目標 |
-|---|---|---|
-| CSR | Constraint Satisfaction Rate，硬性限制滿足率 | ≥ 85% |
-| EGR | Evidence Grounding Rate，數值可追溯比例 | ≥ 95% |
-| False-Safe Rate | 實際不安全卻被判為安全的比例 | ≤ 2% |
-| Hiking-time MAE | 步程估計平均絕對誤差 | ≤ 20% |
-| Expert acceptability | 專家可接受度（5 點量表） | ≥ 4.0 |
-| SUS | 系統易用性量表 | ≥ 75 |
-| P95 latency | 端到端回應時間 | ≤ 60 秒 |
-
-- 資料集：30 條路線 × 3 種人物設定 = 90 個核心情境，加上 30 個壓力／對抗案例，共 **120 案例**。
-- 上述數值為**驗收門檻**，實驗尚未執行。
-
----
-
-## 8. 文件導覽
-
-`DESIGN.md` 依下列順序撰寫，建議從 §1 讀起：
-
-| 章節 | 內容 |
+| 設定 | 值 |
 |---|---|
-| §1–§2 | 問題定義、需求 |
-| §3–§4 | 系統架構、狀態機、元件職責與工具契約 |
-| §5–§7 | 資料來源、AI／分析模型、領域知識與時序知識圖譜 |
-| §8 | 演算法與最佳化 |
-| §9 | 實作對照、測試策略與里程碑 |
-| §10 | How to Run |
-| §11 | 結果與評估協定 |
-| §12–§13 | 限制與風險、後續工作 |
-| §14 | 參考文獻 |
-| 附錄 A–B | Evidence Ledger 範例、三個候選的比較介面 |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| 環境變數 | `CWA_API_KEY`（選填 `LLM_API_KEY`） |
+| 網址 | <https://aiot-final-project.onrender.com/> |
+
+Render 免費方案在閒置一段時間後會休眠，第一次開啟需要等待冷啟動。
+
+### 備用靜態版：GitHub Pages
+
+- 由 `scripts/build_pages.py` 將 `web/` 與 `app/` 打包成純靜態目錄，前端以 Pyodide 在瀏覽器執行同一套 Python 引擎。
+- `.github/workflows/pages.yml` 在 push 到 `main` 時自動建置與部署。
+- `.github/workflows/cwa.yml` 每 6 小時更新氣象快取。
+- 網址：<https://w115056033.github.io/AIOT_Final_Project/>
+- 第一次開啟需載入 Pyodide，會比 Render 版慢十幾秒；即時資料以部署時抓下的快取為準。
 
 ---
 
-## 9. 授權與致謝
+## 6. 網站功能與 Demo 流程
 
-本專案為課程作業，僅供學術使用。資料來源包括內政部、國家公園署、中央氣象署、上河文化與相關學術文獻，使用時請遵循各來源之授權條款。完整引用請見 `Proposal/Proposal_Document.docx` 的 References 與 `DESIGN.md` 附錄。
+### 頁面
+
+| 頁面 | 內容 |
+|---|---|
+| 規劃行程 | 輸入行程條件、產生三個候選、風險儀表板、時間表、海拔剖面、裝備與水源、可列印緊急卡、Evidence Ledger |
+| 登山知識 | 12 張知識卡檢索與混合式 RAG 問答 |
+| 即時觀測 | 7 條路線鄰近測站的氣溫、風速、濕度、雨量；強風／大雨／低血氧模擬；更新資料 |
+| 關於我們 | 專案簡介、團隊、授權與致謝 |
+
+### 跨裝置介面
+
+| 裝置寬度 | 版面行為 |
+|---|---|
+| > 980px | 桌機版；側欄表單 + 結果雙欄、Hero 雙欄、統計卡多欄 |
+| 641–980px | 平板版；主要區塊改為單欄，保留完整內容 |
+| ≤ 640px | 手機版；導覽列橫向捲動、統計卡 2 欄、流程卡 2 欄 |
+| ≤ 640px 表格 | 時間表與證據帳可左右滑動（最小寬度 720px） |
+| ≤ 640px 海拔剖面 | 圖表可左右滑動（最小寬度 640px），標籤維持可讀大小 |
+
+- 已使用 `viewport-fit=cover` 與 `env(safe-area-inset-*)`，適配 iPhone 瀏海、動態島與底部手勢區。
+- 已驗證 390px（iPhone 14）寬度：頁面無水平溢出、表單完整顯示、即時觀測為 2×2 統計卡。
+- iPhone 14–18 的 CSS 寬度約 390–440px，皆落在同一個手機版斷點內。
+
+### Demo 流程
+
+1. 在「規劃」頁選擇路線，輸入日期、人數、經驗與負重。
+2. 系統追問缺少的資訊，不自行猜測。
+3. 產生安全／平衡／進取三個候選，並標示風險、登頂機率與時間緩衝。
+4. 查看逐段風險、時間表與海拔剖面。
+5. 確認裝備與水源清單。
+6. 列印緊急卡（只列印卡片本身，不含頁面其他區塊）。
+7. 切換「知識」頁搜尋來源，或到「即時觀測」查看中央氣象署測站資料。
+
+### API 端點
+
+| 方法 | 路徑 | 說明 |
+|---|---|---|
+| GET | `/api/health` | 健康檢查與路線數 |
+| GET | `/api/routes` | 路線清單 |
+| POST | `/api/plan` | 產生行前決策包 |
+| GET | `/api/knowledge?q=` | 知識檢索與摘要 |
+| GET | `/api/kg/{route_id}` | 路線時序知識圖譜 |
+| GET | `/api/sensors?route_id=&scenario=&tick=&refresh=` | 即時測站或模擬觀測 |
+| POST | `/api/eval` | 執行 10 組原型自測 |
+
+---
+
+## 7. 文件導覽
+
+| 文件 | 說明 |
+|---|---|
+| `README.md` | 專案現況、安裝、部署與操作說明 |
+| `DESIGN.md` | 設計階段的系統設計文件（§1–§14） |
+| `FinalReport/FinalReport_Document.docx` | 期末成果報告（含實作、測試與評估結果） |
+| `FinalReport/FinalReport_PPT.pptx` | 期末成果簡報（37 頁） |
+
+> `DESIGN.md` 撰寫於設計階段，其中「尚未實作」的元件對照與 120 案例實驗規劃已被目前實作進度取代。實際功能與執行方式請以本 README 與程式碼為準。
+
+---
+
+## 8. 授權與致謝
+
+本專案為課程作業，僅供學術使用。資料來源包括內政部、國家公園署、中央氣象署、上河文化與相關學術文獻，使用時請遵循各來源之授權條款。網站部署使用 Render，備用靜態版使用 GitHub Pages。
+
+完整引用請見 `FinalReport/FinalReport_Document.docx` 與 `Proposal/Proposal_Document.docx` 的 References，以及 `DESIGN.md` 附錄。
+
+---
+
+## 9. 附錄：文件與簡報
+
+期末成果報告與簡報位於 `FinalReport/`，提案文件、簡報與錄影位於 `Proposal/`；圖表與文件產生腳本位於 `assets/`。如需重新產生文件，安裝 `python-docx`、`python-pptx`、`matplotlib`、`pymupdf`、`pillow` 後執行 `assets/build_final_docx.py` 與 `assets/build_final_pptx.py`。網站本身不需要這些套件。
