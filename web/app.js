@@ -541,7 +541,7 @@ function viewStructure() {
       </div>
       <article class="panel" style="margin-top:16px">
         <h3>誰做的、哪些還沒做</h3>
-        <p>物聯網應用與資料分析，陳煥教授。組員：陳俊安、廖家暉、温偉成、郭冠良。</p>
+        <p>物聯網應用與資料分析，陳煥教授。組員：温偉成、廖家暉、郭冠良、陳俊安。</p>
         <p>一般模式在規劃時查詢中央氣象署出發日鄰近鄉鎮預報。鄉鎮氣溫不能代表山頂。陣風沿用最大風速，雷雨和能見度由天氣描述推估。若缺降雨機率或時段不完整，仍會列出可用預報，步程與風險則用晴穩情境試算。多日行程請逐日另查山區天氣。颱風、午後雷雨、強風、步道封閉皆為模擬情境。</p>
         <p>緊急電話只寫 119。各管理處的分機以當天官網為準，避免緊急卡上放沒核對過的號碼。</p>
       </article>
@@ -585,7 +585,7 @@ function viewAbout() {
           <tbody>
             <tr><td style="border-bottom:1px solid var(--line); padding:6px;">課程</td><td style="border-bottom:1px solid var(--line); padding:6px;">物聯網應用與資料分析</td></tr>
             <tr><td style="border-bottom:1px solid var(--line); padding:6px;">授課教師</td><td style="border-bottom:1px solid var(--line); padding:6px;">陳煥 教授</td></tr>
-            <tr><td style="border-bottom:1px solid var(--line); padding:6px;">組員</td><td style="border-bottom:1px solid var(--line); padding:6px;">陳俊安、廖家暉、温偉成、郭冠良</td></tr>
+            <tr><td style="border-bottom:1px solid var(--line); padding:6px;">組員</td><td style="border-bottom:1px solid var(--line); padding:6px;">温偉成、廖家暉、郭冠良、陳俊安</td></tr>
             <tr><td style="border-bottom:1px solid var(--line); padding:6px;">學期</td><td style="border-bottom:1px solid var(--line); padding:6px;">2026 秋季</td></tr>
           </tbody>
         </table>
