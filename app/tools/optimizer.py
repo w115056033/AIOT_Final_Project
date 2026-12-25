@@ -165,6 +165,8 @@ def build_candidate(
         "blocks": blocks,
         "notes": notes,
         "days": days_out,
+        # Minutes since midnight on departure day; keep any rollover past midnight.
+        "finish_min": (days_out[-1]["day"] - 1) * 1440 + round(clock),
         "segment_ids": used_ids,
         "clocks": [{"id": item[0], "window": item[1], "minutes": item[2]} for item in risk_rows_clock],
     }

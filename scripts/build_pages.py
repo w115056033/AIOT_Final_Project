@@ -30,6 +30,8 @@ def main() -> None:
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir()
+    (SITE / "static").mkdir()
+    shutil.copy(ROOT / "web" / "agents.js", SITE / "static" / "agents.js")
     for name in ("index.html", "app.js", "styles.css"):
         shutil.copy(ROOT / "web" / name, SITE / name)
     (SITE / ".nojekyll").write_text("", encoding="utf-8")

@@ -47,6 +47,7 @@ def _pack(region: str, scenario: str, base_label: str, slices: dict, overlay: di
         "note": meta["note"],
         "tier": meta["tier"],
         "live": meta["live"],
+        "forecast": meta.get("forecast"),
         "assumption": meta["assumption"],
         "slices": slices,
         "planning": {
@@ -59,7 +60,7 @@ def _pack(region: str, scenario: str, base_label: str, slices: dict, overlay: di
     }
 
 
-def resolve_weather(region: str, scenario: str, start_date: str | None = None) -> dict:
+def resolve_weather(region: str, scenario: str, start_date: str | None = None, *, offline: bool = False) -> dict:
     doc = weather_doc()
     regions = doc["regions"]
     if region not in regions:
@@ -82,17 +83,40 @@ def resolve_weather(region: str, scenario: str, start_date: str | None = None) -
             f"目前採用「{name}」情境模擬，並非出發當日的中央氣象署預報；出發前兩天請再查最新預報。"
         ),
     }
-    if scenario == "normal" and os.environ.get("TRAILGUARD_CWA"):
+    if not offline and scenario == "normal" and os.environ.get("TRAILGUARD_CWA"):
         live = forecast_for(region, start_date)
+        if live:
+            snapshot_meta["forecast"] = {k: live[k] for k in
+                ("date", "label", "periods", "issued_at", "source_url", "span", "covered")}
         if live and live.get("covered"):
-            return _pack(region, scenario, live["label"], live["slices"], {}, live | {"live": True})
-        if live and not live.get("covered"):
-            snapshot_meta["assumption"] = (
-                f"出發日超出氣象署一週預報區間（{live['span']}），"
-                "暫以預設晴天情境估算，出發前請再確認該日預報。"
-            )
+            return _pack(region, scenario, live["label"], live["slices"], {},
+                         live | {"live": True, "forecast": snapshot_meta["forecast"]})
+        reason = "目前沒有可用的氣象署預報"
+        if live:
+            reason = {
+                "outside": f"出發日超出氣象署預報範圍（{live['span']}）",
+                "incomplete": "氣象署預報未涵蓋出發日所有規劃時段",
+                "no_precip": "氣象署尚未提供完整的出發日降雨機率",
+            }[live["reason"]]
+        snapshot_meta["assumption"] = f"{reason}。步程與風險暫用晴穩情境試算，出發前請重新查核山區天氣。"
     slices = {name: _overlay(base[name], overlay.get(name)) for name in SLICES}
     return _pack(region, scenario, base["label"], slices, overlay, snapshot_meta)
+
+
+def departure_summary(weather: dict) -> str:
+    """Describe real periods only; never present the scenario as the forecast."""
+    forecast = weather.get("forecast")
+    if not forecast or not forecast["periods"]:
+        return weather["assumption"]
+    periods = forecast["periods"]
+    daytime = next((p for p in periods if p["start"][:10] == forecast["date"] and
+                    p["start"][11:16] == "06:00"), periods[0])
+    rain = (f"降雨機率 {daytime['precip']:.0%}" if daytime["precip"] is not None else "降雨機率未提供")
+    note = "已採用鄉鎮預報，請另查山區天氣。" if weather["live"] else "預報不完整，步程與風險暫用晴穩情境試算。"
+    period = daytime["start"][5:16].replace("T", " ").replace("-", "/")
+    return (f"{forecast['label']} {period} 起 12 小時："
+            f"{daytime['wx']}，平均 {daytime['temp_c']:g}°C，風速 {daytime['wind_ms']:g} m/s，{rain}。"
+            f"鄉鎮氣溫不代表山頂。{note}")
 
 
 def window_score(sl: dict) -> float:

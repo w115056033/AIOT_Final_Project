@@ -3,14 +3,14 @@
 import math
 import os
 import time
-from datetime import date
+from datetime import date, datetime
 
 from app.data_store import HIKING_VERSION, WEIGHT_VERSION, routes_doc
 from app.evidence.audit import audit
 from app.evidence.ledger import Ledger
 from app.knowledge.kg import build_graph, query_facts
 from app.knowledge.rag import search
-from app.nlu import parse_query
+from app.nlu import TW, parse_query
 from app.orchestrator.policy import next_question
 from app.safety.red_flags import evaluate
 from app.schemas import PlanRequest
@@ -20,7 +20,7 @@ from app.tools.hiking_time import estimate_segments
 from app.tools.optimizer import choose_three
 from app.tools.risk import aggregate, score_segment
 from app.llm import explain_decision
-from app.tools.weather import resolve_weather, slice_for_clock, window_score
+from app.tools.weather import departure_summary, resolve_weather, slice_for_clock, window_score
 
 SCENARIO_LABEL = {
     "normal": "晴穩",
@@ -89,6 +89,8 @@ def _meta(scenario: str, seed: int, weather: dict | None = None) -> dict:
         "scenario": scenario,
         "scenario_label": label,
         "weather_assumption": assumption,
+        "forecast": weather.get("forecast") if weather else None,
+        "weather_summary": departure_summary(weather) if weather else None,
         "disclaimer": "本工具僅供行前評估參考，無法取代領隊現場判斷與專業醫療評估，是否出發請由隊伍自行決定。",
     }
 
@@ -108,7 +110,7 @@ def _merge(req: PlanRequest) -> dict:
         "start_date": req.start_date or nlu["start_date"],
         "fitness": fitness,
         "party_size": req.party_size or nlu["party_size"],
-        "load_kg": req.load_kg,
+        "load_kg": req.load_kg if req.load_kg is not None else nlu["load_kg"],
         "prior_ams": req.prior_ams if req.prior_ams is not None else nlu["prior_ams"],
         "symptoms": symptoms,
         "has_permit": req.has_permit if req.has_permit is not None else nlu["has_permit"],
@@ -124,32 +126,71 @@ def _merge(req: PlanRequest) -> dict:
             date.fromisoformat(brief["start_date"])
         except ValueError:
             brief["start_date"] = None
+    if brief["party_size"] is not None and not 1 <= brief["party_size"] <= 12:
+        raise ValueError("人數需介於 1 到 12 人")
+    if brief["load_kg"] is not None and not 0 <= brief["load_kg"] <= 30:
+        raise ValueError("負重需介於 0 到 30 公斤")
     return brief
 
 
 def _gear(route: dict, owned: list[str] | None) -> tuple[list[dict], list[str]]:
     spec = [
-        ("rain", "雨衣", True),
-        ("headlamp", "頭燈與備用電池", True),
-        ("offline_map", "離線地圖或紙本路線圖", True),
-        ("water_carry", "水袋或水壺", True),
-        ("first_aid", "個人急救包", True),
-        ("whistle", "哨子", False),
+        ("rain", "雨衣", True, "穿著防護", "防水外套、雨褲，確認拉鍊與帽緣可用。"),
+        ("boots", "登山鞋與備用襪", False, "穿著防護", "穿已磨合、防滑的鞋，乾襪分袋防水。"),
+        ("layers", "排汗衣與替換衣物", False, "穿著防護", "帶乾燥備用衣，放入防水袋。"),
+        ("sun", "防曬用品", False, "穿著防護", "遮陽帽、太陽眼鏡、防曬乳。"),
+        ("water_carry", "水袋或水壺", True, "飲水與補給", "確認容量與沿途供水，水源不穩時帶足備水。"),
+        ("food", "行動糧與緊急糧", False, "飲水與補給", "按天分裝正餐、易入口點心，另留延誤時的備糧。"),
+        ("headlamp", "頭燈與備用電池", True, "導航與應變", "每人一具，出發前試亮並確認續航。"),
+        ("offline_map", "離線地圖或紙本路線圖", True, "導航與應變", "下載航跡，離線確認岔路、撤退點與山屋位置。"),
+        ("power", "手機與行動電源", False, "導航與應變", "充飽電、備充電線與防水套，和留守人約定回報時間。"),
+        ("first_aid", "個人急救包", True, "導航與應變", "紗布、敷料、彈繃、水泡貼及個人常用藥。"),
+        ("whistle", "哨子", False, "導航與應變", "固定在背包肩帶等伸手可及的位置。"),
+        ("shelter", "緊急保溫毯或露宿袋", False, "導航與應變", "延誤或受傷等待救援時防風保溫。"),
     ]
     if route["max_alt_m"] >= 2500:
-        spec.extend([("insulation", "保暖中層", True), ("gloves", "手套", True)])
+        spec.extend([
+            ("insulation", "保暖中層", True, "高山保暖", "刷毛衣或保暖外套，停留時加穿，避免受潮。"),
+            ("gloves", "手套", True, "高山保暖", "防風保暖，另備乾燥替換手套。"),
+        ])
     if route["max_alt_m"] >= 3200:
-        spec.append(("beanie", "保暖帽", True))
+        spec.append(("beanie", "保暖帽", True, "高山保暖", "可覆蓋耳朵的毛帽，搭配頸套。"))
+    if route["permit_required"]:
+        spec.append(("documents", "入園許可與身分證件", False, "行程文件", "核對全隊名單與日期，保存離線副本。"))
+    if route["hut_required"]:
+        spec.extend([
+            ("sleep", "睡袋與睡墊", False, "山屋過夜", f"先問清{route['hut_name']}提供哪些寢具，按夜間低溫準備。"),
+            ("hut", "床位與餐食憑證", False, "山屋過夜", "下載訂位通知，確認供餐、熱水及報到時間。"),
+            ("treatment", "飲水處理用品", False, "山屋過夜", "查核供水公告，準備適當的過濾與消毒方式。"),
+        ])
     known = owned is not None
     owned_set = set(owned or [])
     rows = []
     missing = []
-    for gid, label, required in spec:
+    for gid, label, required, group, detail in spec:
         have = gid in owned_set if known else None
         if required and have is not True:
             missing.append(label)
-        rows.append({"id": gid, "item": label, "required": required, "have": have})
+        rows.append({"id": gid, "item": label, "required": required, "have": have,
+                     "group": group, "detail": detail})
     return rows, missing
+
+
+def _gear_tips(route, start_date, weather):
+    tips = []
+    periods = (weather.get("forecast") or {}).get("periods", [])
+    if route["max_alt_m"] >= 3000 and date.fromisoformat(start_date).month in (12, 1, 2, 3):
+        tips.append("冬季高山：先查積雪、結冰與雪季管制。如需冰爪、冰斧或頭盔，缺乏雪地訓練請改期。")
+    if route["hut_required"]:
+        tips.append(f"夜宿{route['hut_name']}：確認睡袋、餐食與飲水安排，另留乾衣過夜。")
+    wet = any("雨" in p["wx"] or (p["precip"] or 0) >= .4 for p in periods)
+    if wet or weather["scenario"] in ("thunderstorm", "typhoon"):
+        tips.append("防雨：雨衣、雨褲放在背包外層，睡袋和電子用品分袋防水。遇雷雨避開稜線。")
+    if weather["scenario"] == "high_wind" or any(p["wind_ms"] >= 10 for p in periods):
+        tips.append("強風：帶防風外套並固定背包掛件；風勢過強應避開暴露路段或改期。")
+    if any(p["temp_c"] <= 5 for p in periods):
+        tips.append("鄰近鄉鎮預報偏冷，請加備保暖外套、帽子與乾手套，另確認山區溫度。")
+    return tips
 
 
 def _water(candidate: dict) -> dict:
@@ -244,6 +285,7 @@ def _public_brief(brief: dict, route: dict | None) -> dict:
         "has_hut": brief.get("has_hut"),
         "scenario": brief.get("scenario"),
         "scenario_label": SCENARIO_LABEL.get(brief.get("scenario") or "", ""),
+        "start_overrides": brief.get("start_overrides") or {},
         "assumptions": brief.get("assumptions") or [],
         "park": route["park"] if route else None,
         "max_alt_m": route["max_alt_m"] if route else None,
@@ -254,6 +296,8 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
     started = time.perf_counter()
     brief = _merge(req)
     route = route_by_id(brief["route_id"]) if brief.get("route_id") else None
+    urgent = evaluate({"typhoon": brief["scenario"] == "typhoon", "heavy_rain": False},
+                      brief["scenario"] == "closure", brief["symptoms"])
     question = next_question(brief, route)
     understand_ms = int((time.perf_counter() - started) * 1000)
     trace = [
@@ -263,6 +307,13 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
             "ms": understand_ms,
         }
     ]
+    if question and (urgent or brief["symptoms"]):
+        status = "NO_GO" if urgent else "HOLD"
+        blocked = _blank(status, "Blocked", _public_brief(brief, route), None, trace)
+        headline = " ".join(f["message"] + f["action"] for f in urgent) or SYMPTOM_HOLD
+        blocked["decision"] = {"verdict": status, "headline": headline,
+                               "red_flags": urgent, "reasons": [f["action"] for f in urgent]}
+        return blocked
     if question:
         trace.append({"stage": "Clarify", "detail": question["text"], "ms": 0})
         return _blank("NEED_CLARIFY", "Clarify", _public_brief(brief, route), question, trace)
@@ -285,7 +336,8 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
     )
 
     t0 = time.perf_counter()
-    weather = resolve_weather(route["region"], brief["scenario"], brief.get("start_date"))
+    weather = resolve_weather(route["region"], brief["scenario"], brief.get("start_date"),
+                              offline=bool(urgent or brief["symptoms"]))
     closed = brief["scenario"] == "closure"
     knowledge = search(
         " ".join(
@@ -304,7 +356,7 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
         {
             "stage": "Acquire",
             "detail": (
-                f"查詢{route['name']}、{weather['label']}的「{SCENARIO_LABEL[brief['scenario']]}」天氣，"
+                f"查詢{route['name']}、{weather['label']}的天氣，"
                 f"以及 {len(knowledge)} 筆知識資料。"
                 + ("已取得中央氣象署一週預報。" if weather.get("live") else "目前採用情境模擬天氣（非即時預報）。")
             ),
@@ -336,7 +388,9 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
     force_drop = ams["score"] >= 7
     candidates = choose_three(route, times, weather, brief["start_overrides"], force_drop)
     decorated = []
+    midnight = int(datetime.fromisoformat(brief["start_date"]).replace(tzinfo=TW).timestamp())
     for candidate in candidates:
+        candidate["return_at"] = midnight + candidate.pop("finish_min") * 60
         summary, by_id = _risk_for(route, candidate, weather, brief["fitness"], int(brief["party_size"]))
         decorated.append(_decorate(candidate, summary, by_id, ams["score"], weather))
     trace.append(
@@ -359,11 +413,14 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
         recommended = feasible_ids[0] if feasible_ids else decorated[0]["id"]
     chosen = next(item for item in decorated if item["id"] == recommended)
     gear_rows, missing_gear = _gear(route, brief["gear"])
+    if (weather.get("forecast") or {}).get("periods") and not weather["live"] and decision["verdict"] == "GO":
+        decision = {"verdict": "CONDITIONAL", "headline": "出發日預報不完整，請先查核山區天氣。",
+                    "reasons": decision["reasons"] + [weather["assumption"]]}
     if missing_gear and decision["verdict"] == "GO":
         decision = {
             "verdict": "CONDITIONAL",
-            "headline": "裝備還沒齊，先不要把它當成可以出發。",
-            "reasons": decision["reasons"] + [f"還缺：{'、'.join(missing_gear)}。"],
+            "headline": "請先逐項確認必要裝備，再評估是否出發。",
+            "reasons": decision["reasons"] + [f"尚未確認備妥：{'、'.join(missing_gear)}。"],
         }
     water = _water(chosen)
     trace.append(
@@ -405,7 +462,8 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
         "conflicts": _conflicts(route),
         "knowledge_hits": knowledge,
         "graph_facts": query_facts(graph),
-        "checklist": {"gear": gear_rows, "missing": missing_gear, "water": water},
+        "checklist": {"gear": gear_rows, "missing": missing_gear, "water": water,
+                      "tips": _gear_tips(route, brief["start_date"], weather)},
         "emergency_card": card,
         "evidence": ledger.to_list(),
         "audit": {"claims": checked["claims"], "dropped": checked["dropped"], "egr": checked["egr"]},
@@ -421,7 +479,7 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
         "meta": _meta(brief["scenario"], brief["seed"], weather),
     }
     outcome["meta"]["llm"] = "skipped"
-    if explain:
+    if explain and not urgent and not brief["symptoms"]:
         text = explain_decision(_speech_packet(outcome))
         if text:
             outcome["explanation"] = text
@@ -471,13 +529,19 @@ def _understand_text(brief: dict, route: dict | None) -> str:
     return "這次是" + "、".join(parts) + "。"
 
 
+SYMPTOM_HOLD = "目前有不適，請暫緩行程、停止上升；若症狀持續或加重，請下降並尋求醫療協助。"
+
+
 def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
     if flags:
         return {
             "verdict": "NO_GO",
-            "headline": "觸發安全紅旗，建議取消或改期。",
+            "headline": next((f["message"] + f["action"] for f in flags if f["code"] == "medical"),
+                             "觸發安全紅旗，建議取消或改期。"),
             "reasons": [flag["message"] + flag["action"] for flag in flags],
         }
+    if brief["symptoms"]:
+        return {"verdict": "HOLD", "headline": SYMPTOM_HOLD, "reasons": [SYMPTOM_HOLD]}
     if route["permit_required"] and brief["has_permit"] is False:
         return {
             "verdict": "HOLD",
@@ -503,7 +567,8 @@ def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
         }
     reasons = []
     verdict = "GO"
-    headline = f"依目前「{SCENARIO_LABEL[brief['scenario']]}」天氣條件，可照建議方案出發。"
+    headline = ("依鄰近鄉鎮預報，建議方案通過目前檢查。請再確認山區天候。" if weather.get("live")
+                else f"「{SCENARIO_LABEL[brief['scenario']]}」模擬情境通過檢查。請另核實實際天候。")
     if ams["level"] in {"high", "very_high"}:
         verdict = "CONDITIONAL"
         headline = "爬升與過夜海拔壓力偏高，建議採安全方案，登頂視現場狀況調整。"
@@ -558,10 +623,11 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
         0.65,
         note="；".join(estimate["assumptions"]),
     )
+    weather_label = "鄉鎮預報" if weather["live"] else SCENARIO_LABEL[brief["scenario"]] + "模擬"
     wx = ledger.add(
         "wx",
         "用的天氣",
-        f"{weather['label']}／{SCENARIO_LABEL[brief['scenario']]}",
+        f"{weather['label']}／{weather_label}",
         weather["source_name"],
         weather["source_url"],
         weather.get("tier", "scenario-snapshot"),
@@ -594,7 +660,7 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     )
     claims = [
         {"claim": "高山症篩檢分數", "value": str(ams["score"]), "evidence_ids": [ams_id]},
-        {"claim": "用的天氣", "value": SCENARIO_LABEL[brief["scenario"]], "evidence_ids": [wx]},
+        {"claim": "用的天氣", "value": weather_label, "evidence_ids": [wx]},
         {"claim": "許可", "value": "見入園許可那一列", "evidence_ids": [permit_id]},
     ]
     for row in estimate["per_segment"]:
@@ -629,7 +695,7 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
 
 def _verify_text(decision, flags, checked) -> str:
     flag_text = "觸發安全紅旗，直接判定不要出發。" if flags else "未觸發安全紅旗。"
-    covered = "所有數值均已核對資料來源。" if checked["egr"] >= 1 else "部分數值缺少資料來源。"
+    covered = "指定主張均可找到證據編號。" if checked["egr"] >= 1 else "部分主張缺少證據編號。"
     return f"{flag_text}{covered}結論：{VERDICT_LABEL.get(decision['verdict'], decision['verdict'])}。"
 
 

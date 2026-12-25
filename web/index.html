@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>山徑守護者 TrailGuard TW</title>
-  <meta name="description" content="臺灣高山出發前，先看能不能走、幾點該回頭。">
+  <meta name="description" content="用對話規劃臺灣高山行程，依隊伍經驗與負重比較三種走法，核對出發日天氣、裝備和折返時間。啟動自主監控，追蹤鄰近測站變化與風險警示。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312261f'/%3E%3Cpath d='M6 24 L16 7 L26 24 Z' fill='none' stroke='%23e7c27a' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=trend">
 </head>
 <body>
   <header class="top">
@@ -24,13 +24,16 @@
       <a href="#plan" data-view="plan">規劃行程</a>
       <a href="#knowledge" data-view="knowledge">登山知識</a>
       <a href="#sense" data-view="sense">即時觀測</a>
+      <a href="#monitor" data-view="monitor">自主監控<span id="monitor-dot"></span></a>
       <a href="#about" data-view="about">關於我們</a>
     </nav>
   </header>
+  <div id="monitor-banner" role="alert"></div>
   <main id="app"></main>
   <footer class="foot">
     <p>物聯網應用與資料分析 · 課程作品 · 不能代替領隊，緊急請打 119 · 一般天氣串接氣象署一週預報，颱風與封閉為情境模擬</p>
   </footer>
-  <script src="app.js"></script>
+  <script src="static/agents.js?v=trend"></script>
+  <script src="app.js?v=home"></script>
 </body>
 </html>

@@ -19,6 +19,7 @@ from app.knowledge.rag import search
 from app.llm import answer_knowledge
 from app.orchestrator.planner import plan
 from app.schemas import PlanRequest
+from app.conversation import turn
 
 _SCENARIOS = {"normal", "thunderstorm", "typhoon", "closure", "high_wind"}
 
@@ -56,6 +57,8 @@ def dispatch(path: str, body: dict | None) -> dict:
     query = _qs(path)
     if clean == "/api/plan":
         return _plan(body or {})
+    if clean == "/api/chat":
+        return turn(body["message"], body.get("brief", {}), use_llm=False)
     if clean == "/api/knowledge":
         question = query.get("q") or "高山 風險 步程"
         hits = search(question, query.get("route_id"), limit=6)

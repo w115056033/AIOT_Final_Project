@@ -203,7 +203,7 @@ def add_page_number_footer(section):
     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     p.paragraph_format.space_before = Pt(2)
     p.paragraph_format.space_after = Pt(0)
-    r = p.add_run("TrailGuard TW｜v1.0 Final Report｜第 ")
+    r = p.add_run("TrailGuard TW｜Final Report｜第 ")
     set_run_font(r, 8, color=MUTED)
     add_field(p, "PAGE")
     r = p.add_run(" 頁／共 ")
@@ -668,7 +668,6 @@ def add_cover(doc):
         ("授課教師", "陳煥 教授"),
         ("組員", "陳俊安、廖家暉、温偉成、郭冠良"),
         ("日期", "2026-12-16"),
-        ("版本", "v1.0 Final Report"),
     ]
     table = doc.add_table(rows=len(meta), cols=2)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -717,23 +716,10 @@ def add_info_page(doc):
         ["課程", "物聯網應用與資料分析"],
         ["授課教師", "陳煥 教授"],
         ["組員", "陳俊安、廖家暉、温偉成、郭冠良"],
-        ["文件版本", "v1.0 Final Report（2026-12-16）"],
         ["文件狀態", "期末完成版；已執行原型測試與評估"],
         ["主要交付", "FinalReport_Document.docx／FinalReport_Document.md／FinalReport_PPT.pptx／README.md／DESIGN.md"],
     ]
     add_table(doc, rows, landscape=False, section_width=16.6)
-
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(6)
-    p.paragraph_format.space_after = Pt(4)
-    r = p.add_run("版本紀錄")
-    set_run_font(r, 12, bold=True, color=PINE)
-    rows2 = [
-        ["版本", "日期", "變更摘要"],
-        ["v0.1", "2026-10-31", "初版提案：問題、文獻、深度研究、架構、流程、虛擬碼與評估設計"],
-        ["v1.0", "2026-12-16", "期末完成版：補入實作、測試與評估結果、結論、限制與未來工作"],
-    ]
-    add_table(doc, rows2, landscape=False, section_width=16.6)
 
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(8)
@@ -949,7 +935,7 @@ def build():
     doc.core_properties.author = "陳俊安、廖家暉、温偉成、郭冠良"
     doc.core_properties.subject = "物聯網應用與資料分析｜期末專題 Final Report"
     doc.core_properties.keywords = "登山安全, 風險決策, RAG, 知識圖譜, 領域資料代理人, 臺灣高山"
-    doc.core_properties.comments = "v1.0 Final Report, 2026-12-16. 報告原型測試與評估結果。"
+    doc.core_properties.comments = "Final Report. 報告原型測試與評估結果。"
 
     doc.save(OUT_PATH)
     print(f"saved {OUT_PATH} ({OUT_PATH.stat().st_size/1024:.1f} KB)")

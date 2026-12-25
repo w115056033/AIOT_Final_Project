@@ -1,4 +1,4 @@
-"""模型只把已經算完的結果說清楚。沒有金鑰就不呼叫，也不改判定。"""
+"""行前對話理解與摘要。模型沒有決策或執行工具的權限。"""
 
 import json
 import os
@@ -33,7 +33,11 @@ def _settings() -> tuple[str, str, str] | None:
     return key, base, model or "gpt-4o-mini"
 
 
-def complete(user: str) -> str | None:
+def configured() -> bool:
+    return _settings() is not None
+
+
+def complete(user: str, *, system: str = PROMPT, timeout: int = 25) -> str | None:
     settings = _settings()
     if settings is None:
         return None
@@ -43,30 +47,36 @@ def complete(user: str) -> str | None:
             "model": model,
             "temperature": 0,
             "messages": [
-                {"role": "system", "content": PROMPT},
+                {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
         }
     ).encode("utf-8")
-    request = Request(
-        f"{base}/chat/completions",
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "User-Agent": "TrailGuardTW",
-        },
-        method="POST",
-    )
     try:
-        with urlopen(request, timeout=25) as response:
+        request = Request(
+            f"{base}/chat/completions",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "User-Agent": "TrailGuardTW",
+            },
+            method="POST",
+        )
+        with urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
+    except (HTTPError, URLError, OSError, ValueError):
         return None
-    content = data.get("choices", [{}])[0].get("message", {}).get("content")
+    try:
+        content = data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        return None
     if isinstance(content, list):
-        content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-    text = _readable(str(content or ""))
+        content = "".join(part["text"] for part in content
+                          if isinstance(part, dict) and isinstance(part.get("text"), str))
+    if not isinstance(content, str):
+        return None
+    text = _readable(content)
     return text or None
 
 

@@ -5,7 +5,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from app.data_store import route_by_id, routes
-from app.tools.cwa import forecast_for, observation_for
+from app.tools.cwa import forecast_for, observation_for, fresh_observation
 from app.tools.weather import slice_for_clock
 
 TZ = timezone(timedelta(hours=8))
@@ -258,6 +258,11 @@ def read_sensors(
 
     obs = observation_for(route["id"], force=force)
     if obs:
+        if not fresh_observation(obs.get("obs_time")):
+            return {"route_id": route["id"], "route_name": route["name"], "scenario": "live",
+                    "source_kind": "unavailable", "simulated": False, "station": None,
+                    "station_meta": None, "wearable": None, "alerts": [],
+                    "note": f"測站時間無效或超過 30 分鐘（{obs.get('obs_time') or '缺少時間'}），暫停即時判斷。"}
         return {
             "route_id": route["id"],
             "route_name": route["name"],

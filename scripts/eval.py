@@ -17,7 +17,7 @@ def main() -> None:
     target = out / "eval.json"
     target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
-        f"CSR {payload['csr']:.0%}  FSR {payload['fsr']:.0%}  "
+        f"狀態符合率 {payload['csr']:.0%}  FSR {payload['fsr']:.0%}  "
         f"EGR {payload['egr']:.0%}  {payload['passed']}/{payload['n']}"
     )
     print(payload["note"])

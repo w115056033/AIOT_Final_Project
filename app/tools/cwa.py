@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -44,8 +45,9 @@ REGIONS = {
 
 
 def load_local_env() -> None:
+    # Process variables (including an explicit empty value) take precedence.
     path = ROOT / ".env"
-    if not path.exists():
+    if not path.is_file():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
         text = line.strip()
@@ -75,7 +77,7 @@ def _num(value: str) -> float | None:
         return None
 
 
-def _infer(wx: str, precip: float, wind_ms: float) -> dict:
+def _infer(wx: str, precip: float | None, wind_ms: float) -> dict:
     thunder = 0.7 if "雷" in wx else (0.08 if "雨" in wx or "雪" in wx else 0.02)
     if "霧" in wx:
         vis_m = 800
@@ -84,7 +86,7 @@ def _infer(wx: str, precip: float, wind_ms: float) -> dict:
     else:
         vis_m = 10000
     return {
-        "precip": round(precip, 2),
+        "precip": round(precip, 2) if precip is not None else None,
         "thunder": thunder,
         "wind_ms": wind_ms,
         "gust_ms": wind_ms,
@@ -106,7 +108,7 @@ def _fetch_town(dataset: str, town: str) -> list[dict]:
     )
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/{dataset}?{query}"
     request = Request(url, headers={"Authorization": key, "User-Agent": "TrailGuardTW"})
-    with urlopen(request, timeout=40) as response:
+    with urlopen(request, timeout=10) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if str(payload.get("success")).lower() != "true":
         raise RuntimeError(f"{dataset} 沒有成功回傳")
@@ -136,9 +138,10 @@ def _fetch_town(dataset: str, town: str) -> list[dict]:
         slot["wx"] = item["ElementValue"][0].get("Weather") or ""
     blocks = []
     for slot in by_start.values():
-        if not {"temp_c", "wind_ms", "precip", "wx"} <= set(slot):
+        if not {"temp_c", "wind_ms", "wx"} <= set(slot) or not slot["wx"]:
             continue
-        inferred = _infer(slot["wx"], slot["precip"], slot["wind_ms"])
+        # Days 4–7 often have no PoP. Preserve the other forecast elements.
+        inferred = _infer(slot["wx"], slot.get("precip"), slot["wind_ms"])
         inferred["temp_c"] = slot["temp_c"]
         inferred["start"] = slot["start"]
         inferred["end"] = slot["end"]
@@ -161,6 +164,7 @@ def refresh() -> dict:
             "blocks": _fetch_town(dataset, town),
         }
     document = {
+        "forecast_schema": 2,
         "source_name": SOURCE,
         "source_url": "https://opendata.cwa.gov.tw/dataset/forecast/F-D0047-063",
         "fetched_at": datetime.now(TZ).isoformat(timespec="minutes"),
@@ -187,25 +191,30 @@ def _cache() -> dict | None:
 def _fresh(document: dict) -> bool:
     try:
         fetched = datetime.fromisoformat(document["fetched_at"])
-    except (KeyError, ValueError):
+    except (KeyError, TypeError, ValueError):
         return False
     if fetched.tzinfo is None:
         fetched = fetched.replace(tzinfo=TZ)
-    return datetime.now(TZ) - fetched < timedelta(hours=3)
+    return -timedelta(minutes=1) <= datetime.now(TZ) - fetched < timedelta(hours=3)
+
+
+_forecast_lock = threading.Lock()
 
 
 def load_document() -> dict | None:
     mode = os.environ.get("TRAILGUARD_CWA")
     if mode == "1":
-        current = _cache()
-        if current and _fresh(current):
-            return current
-        try:
-            return refresh()
-        except Exception:
-            return current
+        with _forecast_lock:
+            current = _cache()
+            if current and _fresh(current) and current.get("forecast_schema") == 2:
+                return current
+            try:
+                return refresh()
+            except Exception:
+                return current if current and _fresh(current) else None
     if mode == "file":
-        return _cache()
+        current = _cache()
+        return current if current and _fresh(current) else None
     return None
 
 
@@ -223,7 +232,7 @@ def _overlap(left: datetime, right: datetime, start: datetime, end: datetime) ->
 
 
 def forecast_for(region: str, start_date: str | None) -> dict | None:
-    """晴穩且日期落在預報裡才回傳。否則回 None，呼叫端繼續用情境快照。"""
+    """Expose available CWA periods separately from the complete model inputs."""
     document = load_document()
     if not document or region not in document["regions"]:
         return None
@@ -243,19 +252,29 @@ def forecast_for(region: str, start_date: str | None) -> dict | None:
         )
     if not parsed:
         return None
+    day = day.replace(hour=0, minute=0, second=0, microsecond=0)
+    periods = [{k: block[k] for k in ("start", "end", "wx", "temp_c", "wind_ms", "precip")}
+               for start, end, block in parsed if _overlap(day, day + timedelta(days=1), start, end)]
+    first, last = parsed[0][0], parsed[-1][1]
+    info = {
+        "label": area["label"],
+        "date": day.date().isoformat(),
+        "periods": periods,
+        "span": f"{first:%m/%d %H:%M}–{last:%m/%d %H:%M}",
+        "source_name": document["source_name"],
+        "source_url": f"https://opendata.cwa.gov.tw/dataset/forecast/{area['dataset']}",
+        "issued_at": document["fetched_at"],
+    }
     slices = {}
     phrases = []
     for name in ("night", "morning", "afternoon"):
         left, right = _window(day, name)
         hits = [(block, _overlap(left, right, start, end)) for start, end, block in parsed]
         hits = [(block, hours) for block, hours in hits if hours > 0]
-        if not hits:
-            span = f"{parsed[0][0]:%m/%d %H:%M}–{parsed[-1][1]:%m/%d %H:%M}"
-            return {
-                "covered": False,
-                "span": span,
-                "source_name": document["source_name"],
-            }
+        if sum(hours for _, hours in hits) < (right - left).total_seconds() / 3600:
+            return {**info, "covered": False, "reason": "incomplete" if periods else "outside"}
+        if any(block["precip"] is None for block, _ in hits):
+            return {**info, "covered": False, "reason": "no_precip"}
         precip = max(block["precip"] for block, _ in hits)
         thunder = max(block["thunder"] for block, _ in hits)
         wind_ms = max(block["wind_ms"] for block, _ in hits)
@@ -270,14 +289,10 @@ def forecast_for(region: str, start_date: str | None) -> dict | None:
             "temp_c": main["temp_c"],
         }
         phrases.append(WINDOW_LABEL[name] + main["wx"])
-    first, last = parsed[0][0], parsed[-1][1]
     return {
+        **info,
         "covered": True,
-        "label": area["label"],
         "slices": slices,
-        "source_name": document["source_name"],
-        "source_url": f"https://opendata.cwa.gov.tw/dataset/forecast/{area['dataset']}",
-        "issued_at": document["fetched_at"],
         "version": f"cwa-{area['dataset']}",
         "note": document["note"],
         "tier": "open-data",
@@ -397,7 +412,7 @@ def _fetch_obs_dataset(dataset: str) -> list[dict]:
         raise RuntimeError("沒有 CWA_API_KEY")
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/{dataset}?format=JSON"
     request = Request(url, headers={"Authorization": key, "User-Agent": "TrailGuardTW"})
-    with urlopen(request, timeout=40) as response:
+    with urlopen(request, timeout=10) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if str(payload.get("success")).lower() != "true":
         raise RuntimeError(f"{dataset} 沒有成功回傳")
@@ -437,9 +452,12 @@ def refresh_observations() -> dict:
             errors.append(f"{dataset}: {exc}")
     if not stations:
         raise RuntimeError("無法取得氣象署觀測站資料（" + "；".join(errors) + "）")
+    # Do not let a delayed preferred station mask a fresh nearby observation.
+    now = datetime.now(TZ)
+    usable = [st for st in stations if fresh_observation(st.get("obs_time"), now)]
     by_route: dict[str, dict] = {}
     for route_id, (preferred, lat, lon) in ROUTE_STATIONS.items():
-        picked = _pick_station(stations, preferred, lat, lon)
+        picked = _pick_station(usable or stations, preferred, lat, lon)
         if picked:
             by_route[route_id] = picked
     document = {
@@ -472,10 +490,18 @@ def _obs_fresh(document: dict, minutes: int = 10) -> bool:
         return False
     if fetched.tzinfo is None:
         fetched = fetched.replace(tzinfo=TZ)
-    return datetime.now(TZ) - fetched < timedelta(minutes=minutes)
+    return -timedelta(minutes=1) <= datetime.now(TZ) - fetched < timedelta(minutes=minutes)
+
+
+_obs_lock = threading.Lock()
 
 
 def load_observations(*, force: bool = False) -> dict | None:
+    with _obs_lock:
+        return _read_observations(force)
+
+
+def _read_observations(force: bool) -> dict | None:
     mode = os.environ.get("TRAILGUARD_CWA")
     if mode == "1":
         current = _obs_cache()
@@ -488,6 +514,16 @@ def load_observations(*, force: bool = False) -> dict | None:
     if mode == "file":
         return _obs_cache()
     return None
+
+
+def fresh_observation(stamp: str, now: datetime | None = None) -> bool:
+    try:
+        at = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=TZ)
+        return -60 <= ((now or datetime.now(TZ)) - at).total_seconds() <= 1800
+    except (ValueError, AttributeError, TypeError):
+        return False
 
 
 def observation_for(route_id: str, *, force: bool = False) -> dict | None:
