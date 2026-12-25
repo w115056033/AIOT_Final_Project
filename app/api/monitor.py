@@ -229,10 +229,17 @@ class Monitor:
             await asyncio.sleep(5 if live else 1)
 
 
+log = logging.getLogger("uvicorn.error")
+
+
 @asynccontextmanager
 async def lifespan(app):
     monitor = app.state.monitor = Monitor()
-    monitor.sessions = await asyncio.to_thread(monitor.store.restore, int(time.time()))
+    try:
+        monitor.sessions = await asyncio.to_thread(monitor.store.restore, int(time.time()))
+    except Exception as exc:  # 資料庫未設定或連線失敗時，降級為空會話，不阻止應用啟動
+        log.error("Monitor store restore failed: %s", type(exc).__name__)
+        monitor.sessions = {}
     tasks = [asyncio.create_task(monitor.background()), asyncio.create_task(monitor.subscribe()),
              asyncio.create_task(monitor.background(live=True))]
     try:
