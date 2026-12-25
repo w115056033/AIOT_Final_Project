@@ -9,7 +9,7 @@ An Evidence-Grounded Domain Data Agent for High-Mountain Trip Planning and Risk 
 | 課程 | 物聯網應用與資料分析 |
 |---|---|
 | 授課教師 | 陳煥 教授 |
-| 組員 | 陳俊安、廖家暉、温偉成、郭冠良 |
+| 組員 | 温偉成、廖家暉、郭冠良、陳俊安 |
 | 日期 | 2026-12-25 |
 
 目錄
